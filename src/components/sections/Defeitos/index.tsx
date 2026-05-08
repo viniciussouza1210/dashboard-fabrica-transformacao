@@ -3,22 +3,22 @@ import { Bar } from 'react-chartjs-2'
 import type { ChartOptions, ActiveElement, ChartEvent } from 'chart.js'
 import type { Context } from 'chartjs-plugin-datalabels'
 import { getHeatColor } from '../../../lib/colorUtils'
-import { formatPercent, formatNumberBR } from '../../../lib/numberUtils'
+import { formatPercent } from '../../../lib/numberUtils'
 import { SectionTitle } from '../../shared/SectionTitle'
-import { DetailPanel } from '../../shared/DetailPanel'
+import { Modal } from '../../shared/Modal'
 import type { CalmRow, CalmDetailState } from '../../../types'
 
 interface Props {
   calmRows: CalmRow[]
 }
 
-const DEFEITOS_DATA_KEYS = [
+const DEFEITOS_HEADERS = [
   'Título', 'Tipo', 'Status', 'Responsável.1', 'Escopo', 'Timebox',
   'Início', 'Conclusão planejada', 'Data de conclusão real', 'Prioridade',
 ]
-const DEFEITOS_DISPLAY_HEADERS = [
+const DEFEITOS_LABELS = [
   'Título', 'Tipo', 'Status', 'Responsável', 'Escopo', 'Timebox',
-  'Início', 'Conclusão planejada', 'Data de conclusão real', 'Prioridade',
+  'Início', 'Conclusão planejada', 'Conclusão real', 'Prioridade',
 ]
 
 function extractTags(tagCell: unknown): string[] {
@@ -61,34 +61,46 @@ function TagMetrics({ rows, total, colorClass, onTagClick, baseKey, baseLabel }:
     [tagMap],
   )
 
+  const barColor = colorClass === 'good' ? 'var(--success)' : 'var(--danger)'
+  const dotClass = colorClass === 'good' ? 'status-dot-antecipado' : 'status-dot-atrasado'
+
   return (
     <ul className="metrics-list">
-      {entries.map(([tag, items]) => (
-        <li
-          key={tag}
-          className="metric-item"
-          data-status={colorClass === 'good' ? 'Antecipado' : 'Atrasado'}
-          onClick={() => onTagClick(items, `${baseLabel} • Tag "${tag}"`, `${baseKey}_${tag}`)}
-        >
-          <span className="label">
-            <span className={`status-dot ${colorClass === 'good' ? 'status-dot-antecipado' : 'status-dot-atrasado'}`} />
-            {tag}
-          </span>
-          <span className="value">
-            <span className="pill" style={{ color: colorClass === 'good' ? 'var(--sap-good)' : 'var(--sap-bad)' }}>
-              {items.length} • {formatPercent(items.length, total)}
-            </span>
-          </span>
-        </li>
-      ))}
+      {entries.map(([tag, items]) => {
+        const pct = total > 0 ? (items.length / total) * 100 : 0
+        return (
+          <li
+            key={tag}
+            className="metric-item"
+            onClick={() => onTagClick(items, `${baseLabel} · Tag "${tag}"`, `${baseKey}_${tag}`)}
+          >
+            <div className="metric-item-row">
+              <span className="label">
+                <span className={`status-dot ${dotClass}`} />
+                {tag}
+              </span>
+              <div className="metric-item-right">
+                <span className="metric-item-count">{items.length}</span>
+                <span className="metric-item-pct">{formatPercent(items.length, total)}</span>
+              </div>
+            </div>
+            <div className="metric-bar-track">
+              <div
+                className="metric-bar-fill"
+                style={{ width: `${pct}%`, background: barColor }}
+              />
+            </div>
+          </li>
+        )
+      })}
     </ul>
   )
 }
 
 export function Defeitos({ calmRows }: Props) {
-  const [detail, setDetail] = useState<CalmDetailState | null>(null)
+  const [modal, setModal] = useState<CalmDetailState | null>(null)
 
-  useEffect(() => { setDetail(null) }, [calmRows])
+  useEffect(() => { setModal(null) }, [calmRows])
 
   const fechados = useMemo(() => calmRows.filter(d => {
     const st = d._status.toLowerCase()
@@ -100,8 +112,8 @@ export function Defeitos({ calmRows }: Props) {
     return st !== 'concluído' && st !== 'concluido'
   }), [calmRows])
 
-  const showDetail = useCallback((rows: CalmRow[], description: string, key: string) => {
-    setDetail(prev => prev?.key === key ? null : { rows, description, key })
+  const openModal = useCallback((rows: CalmRow[], description: string, key: string) => {
+    setModal(prev => prev?.key === key ? null : { rows, description, key })
   }, [])
 
   const porDev = useMemo(() => {
@@ -116,7 +128,7 @@ export function Defeitos({ calmRows }: Props) {
 
   const devLabels = useMemo(() => porDev.map(e => e[0]), [porDev])
   const devValues = useMemo(() => porDev.map(e => e[1].length), [porDev])
-  const devRows = useMemo(() => porDev.map(e => e[1]), [porDev])
+  const devRows   = useMemo(() => porDev.map(e => e[1]), [porDev])
 
   const chartColors = useMemo(() => {
     const maxVal = Math.max(...devValues, 1)
@@ -129,75 +141,78 @@ export function Defeitos({ calmRows }: Props) {
     maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: ctx => `${ctx.parsed.x} defeito(s) em aberto` } },
+      tooltip: {
+        callbacks: { label: ctx => ` ${ctx.parsed.x} defeito(s) em aberto` },
+      },
       datalabels: {
         anchor: 'center',
         align: 'center',
         color: '#ffffff',
         clamp: true,
-        font: { size: 9, weight: 600 },
+        font: { size: 10, weight: 600 },
         formatter: (val: number, _ctx: Context) => val || '',
       },
     },
     scales: {
-      x: { beginAtZero: true, ticks: { stepSize: 1 } },
-      y: { ticks: { font: { size: 9 } } },
+      x: {
+        beginAtZero: true,
+        ticks: { stepSize: 1 },
+        grid: { color: '#f1f5f9' } as never,
+        border: { display: false } as never,
+      },
+      y: {
+        grid: { display: false } as never,
+        border: { display: false } as never,
+        ticks: { font: { size: 10 } },
+      },
     },
+    datasets: { bar: { borderRadius: 6, borderWidth: 0 } as never },
     onClick: (_evt: ChartEvent, elements: ActiveElement[]) => {
       if (!elements.length) return
-      const idx = elements[0].index
+      const idx  = elements[0].index
       const nome = devLabels[idx]
       const rows = devRows[idx]
       if (!rows?.length) return
-      const key = `defeitos_dev_${nome}`
-      setDetail(prev => prev?.key === key ? null :
-        { rows, description: `Defeitos em Aberto • Desenvolvedor "${nome}"`, key })
+      openModal(rows, `Defeitos em Aberto · Dev "${nome}"`, `defeitos_dev_${nome}`)
     },
-  }), [devLabels, devRows])
+  }), [devLabels, devRows, openModal])
 
-  const formatCell = useCallback((row: Record<string, unknown>, h: string): string => {
-    return String(row[h] ?? '')
-  }, [])
-
-  const headerLabel = useCallback((h: string) => {
-    const idx = DEFEITOS_DISPLAY_HEADERS.indexOf(h)
-    return idx !== -1 ? DEFEITOS_DISPLAY_HEADERS[idx] : h
-  }, [])
+  const modalRows    = modal ? modal.rows.map(normalizeDefeitoRow) : []
+  const headerLabel  = (h: string) => {
+    const idx = DEFEITOS_HEADERS.indexOf(h)
+    return idx !== -1 ? DEFEITOS_LABELS[idx] : h
+  }
 
   return (
     <>
       <SectionTitle
-        badge="CALM • Tipo = Defeito"
-        subtitle="Acompanhamento dos defeitos registrados no CALM, com visão de fechados, em aberto e distribuição por desenvolvedor responsável."
+        badge="CALM · Tipo = Defeito"
+        subtitle="Acompanhamento dos defeitos registrados no CALM, com visão de fechados, em aberto e distribuição por desenvolvedor."
       >
         Defeitos
       </SectionTitle>
 
-      <div className="grid-2" style={{ marginBottom: 16 }}>
+      <div className="grid-2" style={{ marginBottom: 14 }}>
         <div className="card">
           <div className="card-header">
             <div>
               <div className="card-title">Defeitos Fechados</div>
-              <div className="card-subtitle">Status = Concluído • classificação por tag</div>
+              <div className="card-subtitle">Status = Concluído · classificação por tag</div>
             </div>
             <div className="card-total">
               <div
                 className="card-total-number"
-                style={{ color: 'var(--sap-good)', cursor: 'pointer', textDecoration: 'underline' }}
-                onClick={() => showDetail(fechados, 'Defeitos Fechados (Concluído)', 'defeitos_fechados_all')}
+                style={{ color: 'var(--success)', cursor: 'pointer' }}
+                onClick={() => openModal(fechados, 'Defeitos Fechados (Concluído)', 'defeitos_fechados_all')}
               >
                 {fechados.length}
               </div>
-              <div className="card-total-label">defeitos fechados</div>
+              <div className="card-total-label">fechados</div>
             </div>
           </div>
           <TagMetrics
-            rows={fechados}
-            total={fechados.length}
-            colorClass="good"
-            onTagClick={showDetail}
-            baseKey="defeitos_fechados"
-            baseLabel="Defeitos Fechados"
+            rows={fechados} total={fechados.length} colorClass="good"
+            onTagClick={openModal} baseKey="defeitos_fechados" baseLabel="Defeitos Fechados"
           />
         </div>
 
@@ -205,39 +220,35 @@ export function Defeitos({ calmRows }: Props) {
           <div className="card-header">
             <div>
               <div className="card-title">Defeitos em Aberto</div>
-              <div className="card-subtitle">Status ≠ Concluído • classificação por tag</div>
+              <div className="card-subtitle">Status ≠ Concluído · classificação por tag</div>
             </div>
             <div className="card-total">
               <div
                 className="card-total-number"
-                style={{ color: 'var(--sap-bad)', cursor: 'pointer', textDecoration: 'underline' }}
-                onClick={() => showDetail(abertos, 'Todos os Defeitos em Aberto', 'defeitos_abertos_all')}
+                style={{ color: 'var(--danger)', cursor: 'pointer' }}
+                onClick={() => openModal(abertos, 'Todos os Defeitos em Aberto', 'defeitos_abertos_all')}
               >
                 {abertos.length}
               </div>
-              <div className="card-total-label">defeitos em aberto</div>
+              <div className="card-total-label">em aberto</div>
             </div>
           </div>
           <TagMetrics
-            rows={abertos}
-            total={abertos.length}
-            colorClass="bad"
-            onTagClick={showDetail}
-            baseKey="defeitos_abertos"
-            baseLabel="Defeitos em Aberto"
+            rows={abertos} total={abertos.length} colorClass="bad"
+            onTagClick={openModal} baseKey="defeitos_abertos" baseLabel="Defeitos em Aberto"
           />
         </div>
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
+      <div className="card" style={{ marginBottom: 14 }}>
         <div className="card-header">
           <div>
             <div className="card-title">Defeitos em Aberto por Desenvolvedor</div>
-            <div className="card-subtitle">Apenas defeitos com Status ≠ Concluído, por responsável</div>
+            <div className="card-subtitle">Status ≠ Concluído, por responsável · clique na barra para detalhar</div>
           </div>
           <div className="card-total">
             <div className="card-total-number">{abertos.length}</div>
-            <div className="card-total-label">total de defeitos</div>
+            <div className="card-total-label">total</div>
           </div>
         </div>
         <div className="canvas-wrapper" style={{ height: 300 }}>
@@ -250,7 +261,7 @@ export function Defeitos({ calmRows }: Props) {
                 data: devValues,
                 backgroundColor: chartColors,
                 borderColor: chartColors,
-                borderWidth: 1,
+                borderWidth: 0,
               }],
             }}
             options={chartOptions}
@@ -258,18 +269,33 @@ export function Defeitos({ calmRows }: Props) {
         </div>
       </div>
 
-      {detail && (
-        <DetailPanel
-          rows={detail.rows.map(normalizeDefeitoRow)}
-          description={detail.description}
-          headers={DEFEITOS_DISPLAY_HEADERS}
-          headerLabel={headerLabel}
-          formatCell={formatCell}
-        />
+      {modal && (
+        <Modal
+          title={modal.description}
+          subtitle={`${modal.rows.length} defeito(s)`}
+          badge="CALM"
+          onClose={() => setModal(null)}
+        >
+          <table>
+            <thead>
+              <tr>
+                {DEFEITOS_HEADERS.map(h => (
+                  <th key={h}>{headerLabel(h)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {modalRows.map((row, i) => (
+                <tr key={i}>
+                  {DEFEITOS_HEADERS.map(h => (
+                    <td key={h}>{String(row[h] ?? '')}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Modal>
       )}
     </>
   )
 }
-
-// Silence unused import warning
-void formatNumberBR

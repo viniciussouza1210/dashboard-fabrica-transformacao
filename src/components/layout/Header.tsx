@@ -2,30 +2,49 @@ import { useRef } from 'react'
 import { useDashboardStore } from '../../store/dashboardStore'
 
 export function Header() {
-  const { fileName, loadFile } = useDashboardStore()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const fileName   = useDashboardStore(s => s.fileName)
+  const loadStatus = useDashboardStore(s => s.loadStatus)
+  const loadFile   = useDashboardStore(s => s.loadFile)
+  const inputRef   = useRef<HTMLInputElement>(null)
+
+  const shortName = fileName ? (fileName.split(/[\\/]/).pop() ?? fileName) : ''
+
+  const today = new Date()
+  const dateStr = today.toLocaleDateString('pt-BR', {
+    weekday: 'long', day: '2-digit', month: 'long', year: 'numeric',
+  })
 
   return (
     <header>
-      <div>
-        <h1>Dashboard Fábrica de Software</h1>
-        <span>Visão executiva • Especificações Funcionais, Desenvolvimentos e Capacidade</span>
-      </div>
-      <div className="right">
-        <div className="badge">
-          Data base:
-          <span style={{ marginLeft: 4, fontWeight: 600 }}>
-            {new Date().toLocaleDateString('pt-BR')}
-          </span>
+      <div className="header-left">
+        <div className="header-logo">DF</div>
+        <div>
+          <div className="header-app-name">Dashboard Fábrica de Software</div>
+          <div className="header-app-sub">Fábrica de Software · Visão Executiva</div>
         </div>
-        {fileName && <span className="badge-label">{fileName}</span>}
+      </div>
+
+      <div className="header-center">
+        <div className="header-date-big">{dateStr}</div>
+      </div>
+
+      <div className="header-right">
+        {loadStatus === 'loaded' && shortName && (
+          <div className="header-file-info">
+            <div className="header-file-label">Planilha carregada</div>
+            <div className="header-file-name" title={fileName}>{shortName}</div>
+          </div>
+        )}
+
         <button
-          className="badge badge-ghost"
+          className="header-btn"
           type="button"
           onClick={() => inputRef.current?.click()}
+          disabled={loadStatus === 'loading'}
         >
-          Carregar planilha
+          ↑ {loadStatus === 'loading' ? 'Carregando…' : 'Importar planilha'}
         </button>
+
         <input
           ref={inputRef}
           type="file"

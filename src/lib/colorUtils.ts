@@ -1,12 +1,10 @@
 export function getHeatColor(value: number, maxValue: number): string {
-  if (!maxValue || maxValue <= 0) return '#cccccc'
+  if (!maxValue || maxValue <= 0) return '#94a3b8'
+  let ratio = Math.max(0, Math.min(1, value / maxValue))
 
-  let ratio = value / maxValue
-  ratio = Math.max(0, Math.min(1, ratio))
-
-  const green = { r: 46, g: 204, b: 113 }
-  const yellow = { r: 241, g: 196, b: 15 }
-  const red = { r: 231, g: 76, b: 60 }
+  const green  = { r: 16,  g: 185, b: 129 }
+  const yellow = { r: 245, g: 158, b: 11  }
+  const red    = { r: 239, g: 68,  b: 68  }
 
   let r: number, g: number, b: number
 
@@ -26,9 +24,9 @@ export function getHeatColor(value: number, maxValue: number): string {
 }
 
 export function getStatusColor(status: string): string {
-  if (status === 'Atrasado') return '#bb0000'
-  if (status === 'No prazo') return '#f0ab00'
-  if (status === 'Antecipado') return '#107e3e'
-  if (status === 'Não realizada') return '#9e9e9e'
-  return '#cccccc'
+  if (status === 'Atrasado')      return '#ef4444'
+  if (status === 'No prazo')      return '#f59e0b'
+  if (status === 'Antecipado')    return '#10b981'
+  if (status === 'Não realizada') return '#94a3b8'
+  return '#6366f1'
 }

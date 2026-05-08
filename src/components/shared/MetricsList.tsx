@@ -8,12 +8,16 @@ interface MetricsListProps<T> {
   labelPrefix?: string
 }
 
-function getStatusDotClass(status: string): string {
-  if (status === 'Pendentes') return 'status-dot-atrasado'
-  if (status === 'Concluídas') return 'status-dot-antecipado'
-  if (['Atrasado', 'NOK', 'Bloqueado'].includes(status)) return 'status-dot-atrasado'
-  if (['Antecipado', 'OK'].includes(status)) return 'status-dot-antecipado'
-  if (['Pendente', 'No prazo', 'Em andamento'].includes(status)) return 'status-dot-noprazo'
+function getBarClass(status: string): string {
+  if (['Atrasado', 'NOK', 'Pendentes', 'Bloqueado'].includes(status)) return 'bar-danger'
+  if (['Antecipado', 'OK', 'Concluídas'].includes(status))             return 'bar-success'
+  if (['No prazo', 'Pendente', 'Em andamento'].includes(status))        return 'bar-warning'
+  return 'bar-default'
+}
+
+function getDotClass(status: string): string {
+  if (['Atrasado', 'NOK', 'Pendentes', 'Bloqueado'].includes(status)) return 'status-dot-atrasado'
+  if (['Antecipado', 'OK', 'Concluídas'].includes(status))             return 'status-dot-antecipado'
   return 'status-dot-noprazo'
 }
 
@@ -33,24 +37,33 @@ export function MetricsList<T>({ countsMap, total, onItemClick, labelPrefix = ''
 
   return (
     <ul className="metrics-list">
-      {entries.map(([status, rows]) => (
-        <li
-          key={status}
-          className="metric-item"
-          data-status={status}
-          onClick={() => onItemClick?.(status, rows)}
-        >
-          <span className="label">
-            <span className={`status-dot ${getStatusDotClass(status)}`} />
-            {labelPrefix}{status}
-          </span>
-          <span className="value">
-            <span className="pill">
-              {rows.length} • {formatPercent(rows.length, total)}
-            </span>
-          </span>
-        </li>
-      ))}
+      {entries.map(([status, rows]) => {
+        const pct = total > 0 ? (rows.length / total) * 100 : 0
+        return (
+          <li
+            key={status}
+            className="metric-item"
+            onClick={() => onItemClick?.(status, rows)}
+          >
+            <div className="metric-item-row">
+              <span className="label">
+                <span className={`status-dot ${getDotClass(status)}`} />
+                {labelPrefix}{status}
+              </span>
+              <div className="metric-item-right">
+                <span className="metric-item-count">{rows.length}</span>
+                <span className="metric-item-pct">{formatPercent(rows.length, total)}</span>
+              </div>
+            </div>
+            <div className="metric-bar-track">
+              <div
+                className={`metric-bar-fill ${getBarClass(status)}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </li>
+        )
+      })}
     </ul>
   )
 }

@@ -16,7 +16,7 @@ interface DashboardState {
   allRows: Row[]
   headers: string[]
   detailHeaders: string[]
-  currentFrente: string
+  currentFrente: string[]
   calmRows: CalmRow[]
   calmBaseUrl: string
   usuariosCalm: string[]
@@ -26,7 +26,7 @@ interface DashboardState {
 }
 
 interface DashboardActions {
-  setCurrentFrente: (frente: string) => void
+  setCurrentFrente: (frente: string[]) => void
   loadFile: (file: File) => Promise<void>
   loadFromUrl: (url: string) => Promise<void>
 }
@@ -34,6 +34,10 @@ interface DashboardActions {
 type DashboardStore = DashboardState & DashboardActions
 
 type WorkbookResult = Omit<DashboardState, 'currentFrente' | 'loadStatus' | 'loadMessage'>
+
+function stripDiacritics(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '')
+}
 
 function processWorkbook(workbook: XLSX.WorkBook, labelText: string): WorkbookResult {
   const sheet = workbook.Sheets['Principal']
@@ -59,11 +63,7 @@ function processWorkbook(workbook: XLSX.WorkBook, labelText: string): WorkbookRe
     outer: for (let r = 0; r < paramAoA.length; r++) {
       const row = paramAoA[r] as unknown[]
       for (let c = 0; c < row.length; c++) {
-        const val = String(row[c] ?? '')
-          .trim()
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[̀-ͯ]/g, '')
+        const val = stripDiacritics(String(row[c] ?? '').trim().toLowerCase())
         if (val === 'usuarios calm') {
           usuariosCol = c
           headerRow = r
@@ -181,13 +181,13 @@ export const useDashboardStore = create<DashboardStore>()((set) => ({
   allRows: [],
   headers: [],
   detailHeaders: [],
-  currentFrente: '',
+  currentFrente: [],
   calmRows: [],
   calmBaseUrl: '',
   usuariosCalm: [],
   fileName: '',
   loadStatus: 'idle',
-  loadMessage: 'Tentando carregar a planilha do diretório...',
+  loadMessage: '',
 
   setCurrentFrente: (frente) => set({ currentFrente: frente }),
 
@@ -197,25 +197,25 @@ export const useDashboardStore = create<DashboardStore>()((set) => ({
       const data = await file.arrayBuffer()
       const workbook = XLSX.read(data, { type: 'array' })
       const result = processWorkbook(workbook, file.name)
-      set({ ...result, currentFrente: '', loadStatus: 'loaded', loadMessage: 'Planilha carregada com sucesso.' })
+      set({ ...result, currentFrente: [], loadStatus: 'loaded', loadMessage: '' })
     } catch (e) {
       set({ loadStatus: 'error', loadMessage: `Erro ao ler o arquivo: ${(e as Error).message}` })
     }
   },
 
   loadFromUrl: async (url) => {
-    set({ loadStatus: 'loading', loadMessage: 'Carregando planilha do diretório…' })
+    set({ loadStatus: 'loading', loadMessage: 'Carregando planilha…' })
     try {
       const res = await fetch(url)
-      if (!res.ok) throw new Error(`HTTP ${res.status} – Não foi possível baixar o arquivo.`)
+      if (!res.ok) throw new Error(`HTTP ${res.status} – arquivo não encontrado.`)
       const arrayBuf = await res.arrayBuffer()
       const workbook = XLSX.read(arrayBuf)
       const result = processWorkbook(workbook, url)
-      set({ ...result, currentFrente: '', loadStatus: 'loaded', loadMessage: 'Planilha carregada do diretório com sucesso.' })
+      set({ ...result, currentFrente: [], loadStatus: 'loaded', loadMessage: '' })
     } catch (e) {
       set({
         loadStatus: 'error',
-        loadMessage: `Erro carregando do diretório. Utilize 'Carregar planilha' para escolher o arquivo local. Detalhe: ${(e as Error).message}`,
+        loadMessage: `Não foi possível carregar a planilha automaticamente. Utilize o botão "Carregar planilha" para selecionar o arquivo. Detalhe: ${(e as Error).message}`,
       })
     }
   },

@@ -18,7 +18,8 @@ interface Props {
 }
 
 export function Recursos({ rows }: Props) {
-  const { detailHeaders, usuariosCalm } = useDashboardStore(s => ({ detailHeaders: s.detailHeaders, usuariosCalm: s.usuariosCalm }))
+  const detailHeaders = useDashboardStore(s => s.detailHeaders)
+  const usuariosCalm = useDashboardStore(s => s.usuariosCalm)
   const [detail, setDetail] = useState<DetailState | null>(null)
 
   const hoje = useMemo(() => toDateOnly(new Date()), [])
@@ -75,8 +76,8 @@ export function Recursos({ rows }: Props) {
     }
 
     agg.sort((a, b) => {
-      if ((b.durDias || 0) !== (a.durDias || 0)) return (b.durDias || 0) - (a.durDias || 0)
       if (b.horas !== a.horas) return b.horas - a.horas
+      if ((b.durDias || 0) !== (a.durDias || 0)) return (b.durDias || 0) - (a.durDias || 0)
       return a.nome.localeCompare(b.nome, 'pt-BR')
     })
 
@@ -87,26 +88,25 @@ export function Recursos({ rows }: Props) {
   const totalDemandas = useMemo(() => recursosAgg.reduce((acc, r) => acc + r.qtd, 0), [recursosAgg])
 
   const chartData = useMemo(() => {
-    const labels = recursosAgg.map(i => i.nome)
-    const durDias = recursosAgg.map(i => i.durDias || 0)
-    const maxDur = Math.max(...durDias, 0)
-    const colors = durDias.map(d => {
-      if (!maxDur) return '#cccccc'
-      return getHeatColor(maxDur - d, maxDur)
-    })
+    const labels   = recursosAgg.map(i => i.nome)
+    const horas    = recursosAgg.map(i => i.horas)
+    const durDias  = recursosAgg.map(i => i.durDias || 0)
+    const demandas = recursosAgg.map(i => i.qtd)
+    const datasMax = recursosAgg.map(i => i.dataMaxDevFabrica)
+    const maxHoras = Math.max(...horas, 1)
+    const colors   = horas.map(h => getHeatColor(h, maxHoras))
 
     return {
       labels,
       datasets: [{
-        label: 'Dias até última entrega planejada',
-        data: durDias,
+        label: 'Esforço CALM (h)',
+        data: horas,
         backgroundColor: colors,
-        borderColor: colors,
-        borderWidth: 1,
+        borderWidth: 0,
       }],
-      horas: recursosAgg.map(i => i.horas),
-      demandas: recursosAgg.map(i => i.qtd),
-      datasMax: recursosAgg.map(i => i.dataMaxDevFabrica),
+      horas,
+      demandas,
+      datasMax,
       durDias,
     }
   }, [recursosAgg])
@@ -120,15 +120,17 @@ export function Recursos({ rows }: Props) {
       tooltip: {
         callbacks: {
           label: context => {
-            const idx = context.dataIndex
-            const dias = chartData.durDias[idx] || 0
-            const h = chartData.horas[idx] || 0
-            const dem = chartData.demandas[idx] || 0
+            const idx   = context.dataIndex
+            const h     = chartData.horas[idx]   || 0
+            const dem   = chartData.demandas[idx] || 0
+            const dias  = chartData.durDias[idx]  || 0
             const dataF = chartData.datasMax[idx] || ''
-            let txt = `${dias} dia(s) até a última entrega`
-            txt += ` • ${formatNumberBR(h, 0)} h • ${dem} dem.`
-            if (dataF) txt += ` • ${dataF}`
-            return txt
+            const lines = [
+              ` ${formatNumberBR(h, 0)} h · ${dem} demanda(s)`,
+            ]
+            if (dias > 0) lines.push(` ${dias} dia(s) até a última entrega`)
+            if (dataF)    lines.push(` Última entrega: ${dataF}`)
+            return lines
           },
         },
       },
@@ -137,30 +139,40 @@ export function Recursos({ rows }: Props) {
         align: 'center',
         color: '#ffffff',
         clamp: true,
-        font: { size: 9, weight: 600 },
+        font: { size: 10, weight: 600 },
         formatter: (val: number, ctx: Context) => {
           if (!val) return ''
-          const idx = ctx.dataIndex
-          const h = chartData.horas[idx] || 0
-          const dem = chartData.demandas[idx] || 0
-          return `${dem} dem. - ${formatNumberBR(h, 0)} h`
+          const idx  = ctx.dataIndex
+          const dem  = chartData.demandas[idx] || 0
+          const dataF = chartData.datasMax[idx] || ''
+          const parts = [`${dem} dem. · ${formatNumberBR(val, 0)} h`]
+          if (dataF) parts.push(dataF)
+          return parts
         },
       },
     },
     scales: {
       x: {
         beginAtZero: true,
+        grid: { color: '#f1f5f9' } as never,
+        border: { display: false } as never,
         ticks: {
-          callback: value => {
-            const days = Number(value) || 0
-            const d = new Date(hoje.getTime() + days * 86400000)
-            return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-          },
+          callback: value => `${Number(value) || 0} h`,
         },
-        title: { display: true, text: 'Linha do tempo (hoje → última entrega planejada)' },
+        title: {
+          display: true,
+          text: 'Esforço CALM (horas)',
+          font: { size: 10, weight: 500 },
+          color: '#94a3b8',
+        },
       },
-      y: { ticks: { font: { size: 9 } } },
+      y: {
+        grid: { display: false } as never,
+        border: { display: false } as never,
+        ticks: { font: { size: 10 } },
+      },
     },
+    datasets: { bar: { borderRadius: 6, borderWidth: 0 } as never },
     onClick: (_evt: ChartEvent, elements: ActiveElement[]) => {
       if (!elements.length) return
       const item = recursosAgg[elements[0].index]
@@ -169,7 +181,7 @@ export function Recursos({ rows }: Props) {
       setDetail(prev => prev?.key === key ? null :
         { rows: item.linhas, description: `Itens pendentes de "${item.nome}"`, key })
     },
-  }), [chartData, recursosAgg, hoje])
+  }), [chartData, recursosAgg])
 
   const formatCell = useCallback((row: Record<string, unknown>, h: string): string => {
     if (isDateColumn(h)) {

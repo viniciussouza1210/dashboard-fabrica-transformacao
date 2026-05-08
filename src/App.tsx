@@ -9,15 +9,23 @@ import { Recursos } from './components/sections/Recursos'
 import { Defeitos } from './components/sections/Defeitos'
 
 export function App() {
-  const { allRows, calmRows, currentFrente, setCurrentFrente, loadFromUrl, loadStatus, loadMessage } = useDashboardStore()
+  const allRows     = useDashboardStore(s => s.allRows)
+  const calmRows    = useDashboardStore(s => s.calmRows)
+  const currentFrente  = useDashboardStore(s => s.currentFrente)
+  const setCurrentFrente = useDashboardStore(s => s.setCurrentFrente)
+  const loadFromUrl = useDashboardStore(s => s.loadFromUrl)
+  const loadFile    = useDashboardStore(s => s.loadFile)
+  const loadStatus  = useDashboardStore(s => s.loadStatus)
+  const loadMessage = useDashboardStore(s => s.loadMessage)
 
   useEffect(() => {
     loadFromUrl(DEFAULT_XLSX_URL)
   }, [loadFromUrl])
 
   const activeRows = useMemo(() => {
-    if (!currentFrente) return allRows
-    return allRows.filter(r => String(r[COLUMN_MAP.frente] ?? '').trim() === currentFrente)
+    if (!currentFrente.length) return allRows
+    const set = new Set(currentFrente)
+    return allRows.filter(r => set.has(String(r[COLUMN_MAP.frente] ?? '').trim()))
   }, [allRows, currentFrente])
 
   const frentes = useMemo(() =>
@@ -25,22 +33,55 @@ export function App() {
     [allRows],
   )
 
+  if (loadStatus === 'loading') {
+    return (
+      <>
+        <Header />
+        <div className="app-loading">
+          <div className="app-loading-spinner" />
+          <p className="app-loading-text">Carregando planilha…</p>
+        </div>
+      </>
+    )
+  }
+
+  if ((loadStatus === 'error' || loadStatus === 'idle') && !allRows.length) {
+    return (
+      <>
+        <Header />
+        <div className="app-empty">
+          <div className="app-empty-icon">📊</div>
+          <h2 className="app-empty-title">Nenhuma planilha carregada</h2>
+          {loadMessage && (
+            <p className="app-empty-desc">{loadMessage}</p>
+          )}
+          <label className="app-empty-btn">
+            Selecionar planilha (.xlsx)
+            <input
+              type="file"
+              accept=".xlsx,.xls"
+              style={{ display: 'none' }}
+              onChange={e => {
+                const f = e.target.files?.[0]
+                if (f) loadFile(f)
+                e.target.value = ''
+              }}
+            />
+          </label>
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <Header />
       <main>
         <FilterBar frentes={frentes} currentFrente={currentFrente} onChange={setCurrentFrente} />
-
         <EspecificacoesFuncionais rows={activeRows} />
         <Desenvolvimentos rows={activeRows} />
         <Recursos rows={activeRows} />
         <Defeitos calmRows={calmRows} />
-
-        {loadStatus !== 'idle' && loadMessage && (
-          <div id="messages" className={loadStatus === 'error' ? 'error' : 'loading'}>
-            {loadMessage}
-          </div>
-        )}
       </main>
     </>
   )

@@ -10,6 +10,8 @@ interface MetricCardProps {
   onTotalsClick?: () => void
   alert?: boolean
   bigNumberColor?: string
+  icon?: string
+  iconColor?: 'blue' | 'green' | 'red' | 'amber' | 'purple'
 }
 
 export function MetricCard({
@@ -22,9 +24,16 @@ export function MetricCard({
   onTotalsClick,
   alert,
   bigNumberColor,
+  icon,
+  iconColor = 'blue',
 }: MetricCardProps) {
   return (
     <div className={`card${alert ? ' card-alert' : ''}`}>
+      {icon && (
+        <div className="card-icon-row">
+          <div className={`card-icon card-icon-${iconColor}`}>{icon}</div>
+        </div>
+      )}
       <div className="card-header">
         <div>
           <div className="card-title">{title}</div>
@@ -44,10 +53,7 @@ export function MetricCard({
       {totalsText !== undefined && (
         <div
           className="totals"
-          style={{
-            cursor: onTotalsClick ? 'pointer' : 'default',
-            textDecoration: onTotalsClick ? 'underline' : 'none',
-          }}
+          style={{ cursor: onTotalsClick ? 'pointer' : 'default' }}
           onClick={onTotalsClick}
         >
           {totalsText}
