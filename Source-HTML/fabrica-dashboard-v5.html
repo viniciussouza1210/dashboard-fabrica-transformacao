@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard Fábrica de Software</title>
+
+  <!-- Fonte Ubuntu -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Plugin de data labels -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <!-- SheetJS para ler Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --sap-primary: #0a6ed1;
+      --sap-primary-dark: #0854a0;
+      --sap-accent: #f0ab00;
+      --sap-bg: #f5f6f7;
+      --sap-card-bg: #ffffff;
+      --sap-border: #d9d9d9;
+      --sap-text: #32363a;
+      --sap-muted: #6a6d70;
+      --sap-good: #107e3e;
+      --sap-bad: #bb0000;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Ubuntu", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--sap-bg);
+      color: var(--sap-text);
+    }
+
+    header {
+      background: linear-gradient(90deg, var(--sap-primary-dark), var(--sap-primary));
+      color: white;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      gap: 16px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+
+    header span {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    header .right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    main {
+      padding: 24px 32px 40px;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    .filter-row {
+      margin: 4px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--sap-muted);
+    }
+
+    .filter-row label {
+      font-weight: 500;
+    }
+
+    .filter-row select {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--sap-border);
+      background: #ffffff;
+      font-size: 0.85rem;
+      min-width: 180px;
+      outline: none;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 24px 0 8px;
+      color: var(--sap-primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-subtitle {
+      font-size: 0.85rem;
+      color: var(--sap-muted);
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      cursor: default;
+    }
+
+    .badge-ghost {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    .badge-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateY(-1px);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    .grid-ef {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    /* Adicione isso junto com as outras classes .grid-... */
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+/* Ajuste de responsividade para a nova grid */
+@media (max-width: 1400px) {
+  .grid-5 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .grid-5 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Opcional: Estilo para destacar o card de atraso */
+.card-alert {
+  border-left: 4px solid var(--sap-bad);
+}
+
+    @media (max-width: 1400px) {
+      .grid-ef {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 1200px) {
+      .grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid-ef {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 800px) {
+      .grid-3,
+      .grid-ef {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      header .right {
+        justify-content: flex-start;
+      }
+    }
+
+    .card {
+      background: var(--sap-card-bg);
+      border-radius: 8px;
+      border: 1px solid var(--sap-border);
+      padding: 16px 16px 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--sap-primary-dark);
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--sap-muted);
+    }
+
+    .card-total {
+      text-align: right;
+    }
+
+    .card-total-number {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--sap-primary-dark);
+      line-height: 1.1;
+    }
+
+    .card-total-label {
+      font-size: 0.75rem;
+      color: var(--sap-muted);
+      margin-top: 2px;
+    }
+
+    .metrics-list {
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .metric-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    .metric-item span.label {
+      font-weight: 500;
+    }
+
+    .metric-item span.value {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+    }
+
+    .metric-item[data-status="Atrasado"],
+    .metric-item[data-status="NOK"],
+    .metric-item[data-status="Pendentes"],
+    .metric-item[data-status="Bloqueado"] {
+      border-color: rgba(187, 0, 0, 0.1);
+      background: rgba(187, 0, 0, 0.02);
+    }
+
+    .metric-item[data-status="Antecipado"],
+    .metric-item[data-status="OK"],
+    .metric-item[data-status="Concluídas"] {
+      border-color: rgba(16, 126, 62, 0.08);
+      background: rgba(16, 126, 62, 0.02);
+    }
+
+    .metric-item[data-status="No prazo"],
+    .metric-item[data-status="Pendente"],
+    .metric-item[data-status="Em andamento"] {
+      border-color: rgba(240, 171, 0, 0.2);
+      background: rgba(240, 171, 0, 0.04);
+    }
+
+    .metric-item:hover {
+      background: rgba(10, 110, 209, 0.04);
+      border-color: rgba(10, 110, 209, 0.35);
+    }
+
+    .metric-item:active {
+      transform: scale(0.99);
+    }
+
+    .metric-item .pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .metric-item[data-status="Atrasado"] .pill,
+    .metric-item[data-status="NOK"] .pill,
+    .metric-item[data-status="Pendentes"] .pill,
+    .metric-item[data-status="Bloqueado"] .pill {
+      color: var(--sap-bad);
+    }
+
+    .metric-item[data-status="Antecipado"] .pill,
+    .metric-item[data-status="OK"] .pill,
+    .metric-item[data-status="Concluídas"] .pill {
+      color: var(--sap-good);
+    }
+
+    .metric-item[data-status="No prazo"] .pill,
+    .metric-item[data-status="Pendente"] .pill,
+    .metric-item[data-status="Em andamento"] .pill {
+      color: #a45b00;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .status-dot-atrasado {
+      background: var(--sap-bad);
+    }
+
+    .status-dot-antecipado {
+      background: var(--sap-good);
+    }
+
+    .status-dot-noprazo {
+      background: var(--sap-accent);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      height: 500px;
+    }
+
+    .canvas-wrapper canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* 🔥 AJUSTE IMPORTANTE DO PAINEL DE DETALHE */
+    .detail-local {
+      margin-top: 8px;
+      display: none;
+      width: 100%;
+    }
+
+    .detail-local.active {
+      display: block;
+    }
+
+    .detail-local-title {
+      font-size: 0.8rem;
+      color: var(--sap-muted);
+      margin-bottom: 4px;
+    }
+
+.detail-local-wrapper {
+  border-radius: 6px;
+  border: 1px solid var(--sap-border);
+  /* sem limite interno de altura */
+  max-height: none;
+  /* deixa a altura crescer e usa o scroll da página */
+  overflow-y: visible;
+  overflow-x: hidden;
+  background: #ffffff;
+  padding: 4px;
+}
+
+
+.detail-local table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.78rem;
+  white-space: normal;   /* permite quebra de texto */
+  table-layout: fixed;   /* força colunas a se encaixarem */
+}
+
+.detail-local th,
+.detail-local td {
+  word-wrap: break-word; /* quebra palavras longas */
+  white-space: normal;   /* quebra conteúdo interno */
+}
+
+    .detail-local thead {
+      position: sticky;
+      top: 0;
+      background: #f0f2f5;
+      z-index: 10;
+    }
+
+    .detail-local th,
+    .detail-local td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #ececec;
+    }
+
+    .detail-local tr:nth-child(even) td {
+      background: #fafafa;
+    }
+
+    .loading,
+    .error {
+      font-size: 0.85rem;
+      color: var(--sap-muted);
+      margin-top: 10px;
+    }
+
+    .error {
+      color: var(--sap-bad);
+    }
+
+    .totals {
+      font-size: 0.8rem;
+      color: var(--sap-muted);
+      margin-top: 4px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+	
+	/* Ajuste de larguras das colunas do detalhe */
+
+/* 1) ID Funcionalidade – pequena */
+.detail-local th:nth-child(1),
+.detail-local td:nth-child(1) {
+  width: 6% !important;
+}
+
+/* 2) Funcionalidade – bem maior (principal) */
+.detail-local th:nth-child(2),
+.detail-local td:nth-child(2) {
+  width: 16% !important;
+}
+
+/* 3) Frente – média */
+.detail-local th:nth-child(3),
+.detail-local td:nth-child(3) {
+  width: 10% !important;
+}
+
+/* 4 em diante – bem mais estreitas (datas, status etc.) */
+.detail-local th:nth-child(n+4),
+.detail-local td:nth-child(n+4) {
+  width: 6% !important;
+}
+
+/* Garante quebra de linha dentro das células */
+.detail-local table {
+  table-layout: fixed;
+}
+
+.detail-local th,
+.detail-local td {
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+  
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+</style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <h1>Dashboard Fábrica de Software</h1>
+      <span>Visão executiva • Especificações Funcionais, Desenvolvimentos e Capacidade</span>
+    </div>
+    <div class="right">
+      <div class="badge">
+        Data base:
+        <span id="todayLabel" style="margin-left:4px;font-weight:600;"></span>
+      </div>
+      <span id="fileNameLabel" class="badge-label"></span>
+      <button id="loadFileBtn" class="badge badge-ghost" type="button">
+        Carregar planilha
+      </button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none;" />
+    </div>
+  </header>
+
+  <main>
+    <div class="filter-row">
+      <label for="frenteFilter">Frente:</label>
+      <select id="frenteFilter">
+        <option value="">Todas as frentes</option>
+      </select>
+    </div>
+
+    <!-- ESPECIFICAÇÕES FUNCIONAIS -->
+    <div class="section-title">
+      Especificações Funcionais
+      <span class="badge">EF - Planejada, EF - Entregue, EF - Status, EF - Aprovação</span>
+    </div>
+    <p class="section-subtitle">
+      Análise de execução, aprovação e pontualidade das especificações funcionais previstas até a data de hoje.
+    </p>
+	
+	 <!-- Gráficos EF: empilhados -->
+    <div style="display:flex;flex-direction:column;gap:16px;margin-bottom:16px">
+      <!-- Gráfico EFs Finalizadas -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">EFs Finalizadas por frente funcional</div>
+            <div class="card-subtitle">EFs com EF - Entregue preenchida, agrupadas por status e frente</div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="efFrentesFinalizadasTotal">0</div>
+            <div class="card-total-label" id="efFrentesFinalizadasLabel"></div>
+          </div>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="efFrentesFinalizadasChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Gráfico EFs Pendentes -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">EFs Pendentes por frente funcional</div>
+            <div class="card-subtitle">EFs sem EF - Entregue preenchida (não realizadas), agrupadas por frente</div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="efFrentesPendentesTotal">0</div>
+            <div class="card-total-label" id="efFrentesPendentesLabel"></div>
+          </div>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="efFrentesPendentesChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- EF: 4 cards lado a lado -->
+    <div class="grid-ef">
+      <!-- Previstas -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Previstas até hoje</div>
+            <div class="card-subtitle">
+              EF - Planejada &le; <span id="todayLabelEf"></span>
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="efPrevBigTotal">0</div>
+            <div class="card-total-label">itens previstos</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="efPrevMetrics"></ul>
+        <div class="totals" id="efPrevTotals"></div>
+      </div>
+
+      <!-- Concluídas -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Concluídas</div>
+            <div class="card-subtitle">
+              EFs concluídas até hoje
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="efConcBigTotal">0</div>
+            <div class="card-total-label">itens concluídos</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="efConcMetrics"></ul>
+        <div class="totals" id="efConcTotals"></div>
+      </div>
+
+      <!-- Aprovação das EF -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Aprovações</div>
+            <div class="card-subtitle">
+              Status de aprovação das EFs na Fábrica
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="efAprovBigTotal">0</div>
+            <div class="card-total-label">itens avaliados</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="efAprovMetrics"></ul>
+        <div class="totals" id="efAprovTotals"></div>
+      </div>
+
+      <!-- Pendentes -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Pendentes</div>
+            <div class="card-subtitle">
+              EFs que não foram entregues para início na Fábrica
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="efPendBigTotal">0</div>
+            <div class="card-total-label">itens pendentes</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="efPendMetrics"></ul>
+        <div class="totals" id="efPendTotals"></div>
+      </div>
+    </div>
+
+   
+
+    <!-- Detalhe global EF -->
+    <div class="card detail-local" id="efDetailGlobal"></div>
+
+    <!-- DESENVOLVIMENTOS -->
+    <div class="section-title">
+      Desenvolvimentos
+      <span class="badge">DEV - Planejado, DEV - Entregue, DEV - Status, Status</span>
+    </div>
+    <p class="section-subtitle">
+      Acompanhamento da execução de desenvolvimento, considerando status do item e pontualidade da fábrica.
+    </p>
+
+    <!-- DEV: 3 cards lado a lado -->
+    <div class="grid-5">
+
+    <div class="card card-alert">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Atrasados Fábrica</div>
+        <div class="card-subtitle">
+          Data Fábrica < <span id="todayLabelDevAtraso"></span> e s/ entrega
+        </div>
+      </div>
+      <div class="card-total">
+        <div class="card-total-number" id="devAtrasoFabricaTotal">0</div>
+        <div class="card-total-label">itens atrasados</div>
+      </div>
+    </div>
+    <ul class="metrics-list" id="devAtrasoFabricaMetrics"></ul>
+    <div class="totals" id="devAtrasoFabricaTotals"></div>
+  </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Previstos até hoje</div>
+            <div class="card-subtitle">
+              Desenvolvimentos planejados até &le; <span id="todayLabelDev"></span>
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="devPrevBigTotal">0</div>
+            <div class="card-total-label">itens previstos</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="devPrevMetrics"></ul>
+        <div class="totals" id="devPrevTotals"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Concluídos</div>
+            <div class="card-subtitle">
+             Desenvolvimentos concluídos de acordo com status frente ao cronograma
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="devConcBigTotal">0</div>
+            <div class="card-total-label">itens concluídos</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="devConcMetrics"></ul>
+        <div class="totals" id="devConcTotals"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Fila da Fábrica</div>
+            <div class="card-subtitle">
+              EFs aprovadas pela Fábrica e que estão em desenvolvimento
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="devPendBigTotal">0</div>
+            <div class="card-total-label">itens pendentes</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="devPendMetrics"></ul>
+        <div class="totals" id="devPendTotals"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Pendentes</div>
+            <div class="card-subtitle">
+              Desenvolvimentos planejados até &le; <span id="todayLabelDevPend"></span>
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="devPendPlanBigTotal">0</div>
+            <div class="card-total-label">itens pendentes</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="devPendPlanMetrics"></ul>
+        <div class="totals" id="devPendPlanTotals"></div>
+      </div>
+
+    </div>
+
+    <!-- DEV: cards semanais -->
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Previsão da semana</div>
+            <div class="card-subtitle">
+              Itens previstos para a semana atual de acordo com a data de execução do dash
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="devSemanaPrevBigTotal">0</div>
+            <div class="card-total-label" id="devSemanaPrevLabel">horas previstas na semana</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="devSemanaPrevMetrics"></ul>
+        <div class="totals" id="devSemanaPrevTotals"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Entregas da semana</div>
+            <div class="card-subtitle">
+              Entregas realizadas na semana atual de acordo com a data de execução do dash
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="devSemanaEntBigTotal">0</div>
+            <div class="card-total-label" id="devSemanaEntLabel">horas entregues na semana</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="devSemanaEntMetrics"></ul>
+        <div class="totals" id="devSemanaEntTotals"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Aguardando Alocação</div>
+            <div class="card-subtitle">
+              Itens aprovados e aguardando alocação
+            </div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="aguardAlocBigTotal">0</div>
+            <div class="card-total-label">itens aguardando</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="aguardAlocMetrics"></ul>
+        <div class="totals" id="aguardAlocTotals"></div>
+      </div>
+    </div>
+
+    <!-- Detalhe global DEV -->
+    <div class="card detail-local" id="devDetailGlobal"></div>
+
+    <!-- CAPACIDADE / RECURSOS -->
+    <div class="section-title">
+      Capacidade • Recursos da Fábrica
+      <span class="badge">Fábrica - Responsável, Esforço CALM</span>
+    </div>
+    <p class="section-subtitle">
+      Visão de carga de trabalho por recurso (Status ≠ Concluído, EF - Entregue preenchida e EF - Aprovação = OK), considerando o Esforço CALM.
+    </p>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Carga por recurso (horas)</div>
+      <div class="card-subtitle">
+        Ordenado por Esforço CALM (decrescente)
+      </div>
+    </div>
+    <div class="card-total">
+      <div class="card-total-number" id="recursosBigTotal">0</div>
+      <div class="card-total-label" id="recursosBigLabel"></div>
+    </div>
+  </div>
+  <div class="canvas-wrapper">
+    <canvas id="recursosChart"></canvas>
+  </div>
+</div>
+
+<!-- 🔽 ADICIONAR ESTE CARD SIMPLES DE DETALHE AQUI -->
+<div class="card detail-local" id="recursosDetail"></div>
+
+    <!-- DEFEITOS -->
+    <div class="section-title">
+      Defeitos
+      <span class="badge">CALM • Tipo = Defeito</span>
+    </div>
+    <p class="section-subtitle">
+      Acompanhamento dos defeitos registrados no CALM, com visão de fechados, em aberto e distribuição por desenvolvedor responsável.
+    </p>
+
+    <!-- Cards lado a lado -->
+    <div class="grid-2" style="margin-bottom:16px">
+      <!-- Fechados -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Defeitos Fechados</div>
+            <div class="card-subtitle">Status = Concluído • classificação por tag</div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="defeitosFechadosTotal" style="color:var(--sap-good)">0</div>
+            <div class="card-total-label">defeitos fechados</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="defeitosFechadosMetrics"></ul>
+      </div>
+
+      <!-- Em Aberto -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Defeitos em Aberto</div>
+            <div class="card-subtitle">Status ≠ Concluído • classificação por tag</div>
+          </div>
+          <div class="card-total">
+            <div class="card-total-number" id="defeitosAbertosTotal" style="color:var(--sap-bad)">0</div>
+            <div class="card-total-label">defeitos em aberto</div>
+          </div>
+        </div>
+        <ul class="metrics-list" id="defeitosAbertosMetrics"></ul>
+      </div>
+    </div>
+
+    <!-- Gráfico por desenvolvedor (somente abertos) -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Defeitos em Aberto por Desenvolvedor</div>
+          <div class="card-subtitle">Apenas defeitos com Status ≠ Concluído, por responsável</div>
+        </div>
+        <div class="card-total">
+          <div class="card-total-number" id="defeitosBigTotal">0</div>
+          <div class="card-total-label">total de defeitos</div>
+        </div>
+      </div>
+      <div class="canvas-wrapper" style="height:300px">
+        <canvas id="defeitosChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Detalhe global Defeitos -->
+    <div class="card detail-local" id="defeitosDetail"></div>
+
+    <div id="messages" class="loading">Tentando carregar a planilha do diretório...</div>
+  </main>
+
+  <script>
+    Chart.register(ChartDataLabels);
+
+    const COLUMN_MAP = {
+      frente: "Frente",
+      efPlanejada: "EF - Planejada",
+      efEntregue: "EF - Entregue",
+      efStatus: "EF - Status",
+      efAprovacao: "EF - Aprovação",
+      devPlanejado: "DEV - Planejado",
+      devEntregue: "DEV - Entregue",
+      fabricaResponsavel: "Fábrica - Responsável",
+      statusGeral: "Status",
+      devStatus: "DEV - Status",
+      horasPlanejadas: "Horas - Planejadas",
+      esforcoCalm: "Esforço CALM"
+    };
+
+    const STATUS_ORDER = ["Atrasado", "No prazo", "Antecipado"];
+    const DEFAULT_XLSX_URL = "Fabrica_-_Base.xlsx";
+
+    // Cabeçalhos que irão aparecer no painel de detalhe (na ordem exata que você pediu)
+    const DETAIL_HEADERS_BASE = [
+      "ID Funcionalidade",
+      "Funcionalidade",
+      "Frente",
+      "EF - ID",
+      "EF - Planejada",
+      "EF - Entregue",
+      "EF - Aprovação",
+      "EF - Comentário",
+      "EF - Responsável",
+      "EF - Status",
+      "DEV - CALM",
+      "DEV - Planejado",
+      "DEV - Fábrica",
+      "DEV - Entregue",
+      "Previstas da semana",
+      "Entregues na semana",
+      "Fábrica - Responsável",
+      "Status",
+      "DEV - Status",
+      "Esforço CALM"
+    ];
+
+    let ALL_ROWS = [];
+    let HEADERS = [];
+    let DETAIL_HEADERS = [];
+    let CURRENT_FRENTE = "";
+    let CALM_BASE_URL = "";
+    let USUARIOS_CALM = [];
+
+    let recursosChartInstance = null;
+    let efFrentesChartInstance = null;
+    let efFrentesFinalizadasInstance = null;
+    let efFrentesPendentesInstance = null;
+    let defeitosChartInstance = null;
+
+    let CALM_ROWS = [];
+
+    let messagesEl, fileNameLabel, frenteFilter, fileInput, loadFileBtn;
+    function toDateOnly(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function excelSerialToDate(n) {
+      if (typeof n !== "number" || isNaN(n)) return null;
+      const o = XLSX.SSF.parse_date_code(n);
+      if (!o || !o.y || !o.m || !o.d) return null;
+      return new Date(o.y, o.m - 1, o.d);
+    }
+
+    function parseDateAny(v) {
+      if (v === null || v === undefined || v === "") return null;
+      if (v instanceof Date) return toDateOnly(v);
+      if (typeof v === "number" && !isNaN(v)) {
+        const d = excelSerialToDate(v);
+        return d ? toDateOnly(d) : null;
+      }
+      const s = String(v).trim();
+      if (!s) return null;
+
+      // ISO yyyy-mm-dd
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const [y, m, d] = s.split("T")[0].split("-").map(Number);
+        if (!y || !m || !d) return null;
+        return new Date(y, m - 1, d);
+      }
+
+      // dd/mm/yyyy
+      const parts = s.split("/");
+      if (parts.length === 3) {
+        const [d, m, y] = parts.map(p => parseInt(p, 10));
+        if (!d || !m || !y) return null;
+        return new Date(y, m - 1, d);
+      }
+
+      return null;
+    }
+
+    function formatDateBR(date) {
+      return date ? date.toLocaleDateString("pt-BR") : "";
+    }
+
+    function formatNumberBR(value, decimals = 1) {
+      if (value === null || value === undefined || isNaN(value)) return "0";
+      return Number(value).toLocaleString("pt-BR", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function parseNumber(str) {
+      if (str === null || str === undefined) return null;
+      if (typeof str === "number") return str;
+      const s = String(str).trim();
+      if (!s) return null;
+      const cleaned = s.replace(/\./g, "").replace(",", ".");
+      const n = Number(cleaned);
+      return isNaN(n) ? null : n;
+    }
+
+    function formatPercent(part, total) {
+      if (!total || total === 0) return "0,0%";
+      const v = (part / total) * 100;
+      return v.toFixed(1).replace(".", ",") + "%";
+    }
+
+    function groupBy(rows, keyAccessor) {
+      const map = new Map();
+      rows.forEach(row => {
+        const key = keyAccessor(row) ?? "";
+        const k = key === "" ? "Sem status" : key;
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(row);
+      });
+      return map;
+    }
+
+    function buildMetricsList(container, countsMap, total, onClickBuilder, labelPrefix = "") {
+      container.innerHTML = "";
+      const entries = [...countsMap.entries()];
+
+      entries.sort((a, b) => {
+        const diff = b[1].length - a[1].length;
+        if (diff !== 0) return diff;
+        const ia = STATUS_ORDER.indexOf(a[0]);
+        const ib = STATUS_ORDER.indexOf(b[0]);
+        if (ia === -1 && ib === -1) return a[0].localeCompare(b[0]);
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      });
+
+      entries.forEach(([status, rows]) => {
+        if (!rows.length) return;
+
+        const li = document.createElement("li");
+        li.className = "metric-item";
+        li.dataset.status = status;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "label";
+        const dot = document.createElement("span");
+        let dotClass;
+        if (status === "Pendentes") {
+          dotClass = "status-dot-atrasado";
+        } else if (status === "Concluídas") {
+          dotClass = "status-dot-antecipado";
+        // } else if (status === "Atrasado" || status === "NOK") {
+        //  dotClass = "status-dot-atrasado";
+        } else if (status === "Atrasado" || status === "NOK" || status === "Bloqueado") {
+          dotClass = "status-dot-atrasado"; // Bolinha Vermelha
+        } else if (status === "Antecipado" || status === "OK") {
+          dotClass = "status-dot-antecipado";
+        //} else if (status === "Pendente") {
+        //  dotClass = "status-dot-noprazo";
+        } else if (status === "Pendente" || status === "No prazo" || status === "Em andamento") {
+          dotClass = "status-dot-noprazo"; // Bolinha Amarela
+        } else {
+          dotClass = "status-dot-noprazo";
+        }
+        dot.className = "status-dot " + dotClass;
+        labelSpan.appendChild(dot);
+        labelSpan.appendChild(
+          document.createTextNode(`${labelPrefix}${status}`)
+        );
+
+        const valueSpan = document.createElement("span");
+        valueSpan.className = "value";
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = `${rows.length} • ${formatPercent(
+          rows.length,
+          total
+        )}`;
+
+        valueSpan.appendChild(pill);
+
+        li.appendChild(labelSpan);
+        li.appendChild(valueSpan);
+
+        if (onClickBuilder) {
+          li.addEventListener("click", () => onClickBuilder(status, rows));
+        }
+
+        container.appendChild(li);
+      });
+    }
+
+
+function createRecursosChart(ctx, items) {
+  if (!items || !items.length) return null;
+
+  const labels   = items.map(i => i.nome);
+  const horas    = items.map(i => i.horas || 0);
+  const demandas = items.map(i => i.qtd || 0);
+  const datasMax = items.map(i => i.dataMaxDevFabrica || "");
+  const durDias  = items.map(i => i.durDias || 0);
+
+  const maxHoras = Math.max(...horas, 0);
+  const maxDur   = Math.max(...durDias, 0);
+
+  // Cores: recursos cuja última entrega está mais próxima (menos dias) ficam em vermelho,
+  // e os que têm a última entrega mais distante (mais dias) ficam em verde-claro.
+  // Usamos o mesmo gradiente de "semáforo", invertendo pelos dias.
+  const colors = durDias.map(d => {
+    if (!maxDur) return "#cccccc";
+    const valorInvertido = maxDur - d; // quanto menor o prazo, maior o "calor"
+    return getHeatColor(valorInvertido, maxDur);
+  });
+
+  const today = toDateOnly(new Date());
+
+  return new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Dias até última entrega planejada",
+          data: durDias,
+          backgroundColor: colors,
+          borderColor: colors,
+          borderWidth: 1
+        }
+      ]
+    },
+    options: {
+      indexAxis: "y", // recursos na vertical
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context) => {
+              const idx = context.dataIndex;
+              const dias  = durDias[idx] || 0;
+              const h     = horas[idx] || 0;
+              const dem   = demandas[idx] || 0;
+              const dataF = datasMax[idx] || "";
+              let txt = `${dias} dia(s) até a última entrega`;
+              txt += ` • ${formatNumberBR(h, 0)} h • ${dem} dem.`;
+              if (dataF) txt += ` • ${dataF}`;
+              return txt;
+            }
+          }
+        },
+        datalabels: {
+          anchor: "center",
+          align: "center",
+          color: "#ffffff",
+          clamp: true,
+          font: { size: 9, weight: "600" },
+          formatter: (val, ctx) => {
+            if (!val) return "";
+            const idx = ctx.dataIndex;
+            const h   = horas[idx] || 0;
+            const dem = demandas[idx] || 0;
+            // mostra apenas "X dem. - Y h"
+            return `${dem} dem. - ${formatNumberBR(h, 0)} h`;
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: {
+            callback: (value) => {
+              const days = Number(value) || 0;
+              const d = new Date(today.getTime() + days * 24 * 60 * 60 * 1000);
+              // mostra somente dia/mês para não poluir
+              return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+            }
+          },
+          title: {
+            display: true,
+            text: "Linha do tempo (hoje → última entrega planejada)"
+          }
+        },
+        y: {
+          ticks: { font: { size: 9 } }
+        }
+      },
+
+      // clique na barra abre o detalhe do recurso
+      onClick: (evt, elements) => {
+        if (!elements.length) return;
+        const el = elements[0];
+        const item = items[el.index];
+        if (!item || !item.linhas || !item.linhas.length) return;
+
+        renderDetail(
+          "recursosDetail",
+          item.linhas,
+          `Itens pendentes (Status ≠ Concluído, EF - Entregue preenchida e EF - Aprovação = OK) de "${item.nome}"`,
+          `recursos_${item.nome}`
+        );
+      }
+    }
+  });
+}
+
+
+    
+function createFrentesChart(ctx, frenteAgg, labels, chartRows, chartStatuses) {
+
+      const statusList = chartStatuses && chartStatuses.length
+        ? chartStatuses
+        : STATUS_ORDER;
+
+      const dataByStatus = {};
+      statusList.forEach(st => {
+        dataByStatus[st] = [];
+      });
+
+      const totalsPorFrente = [];
+
+      labels.forEach(frente => {
+        const counters = frenteAgg.get(frente) || {};
+        const totalFrente = statusList.reduce(
+          (acc, status) => acc + (counters[status] || 0),
+          0
+        );
+        totalsPorFrente.push(totalFrente);
+
+        statusList.forEach(status => {
+          dataByStatus[status].push(counters[status] || 0);
+        });
+      });
+
+      const datasets = statusList.map(status => {
+        let color;
+        if (status === "Atrasado") color = "#bb0000";
+        else if (status === "No prazo") color = "#f0ab00";
+        else if (status === "Antecipado") color = "#107e3e";
+        else if (status === "Não realizada") color = "#9e9e9e";
+        else color = "#cccccc";
+
+        return {
+          label: status,
+          data: dataByStatus[status],
+          backgroundColor: color
+        };
+      });
+
+      return new Chart(ctx, {
+        type: "bar",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" },
+            tooltip: {
+              callbacks: {
+                label: c => {
+                  const v = c.parsed.y ?? 0;
+                  return `${c.dataset.label}: ${v} demandas`;
+                }
+              }
+            },
+            datalabels: {
+              anchor: "center",
+              align: "center",
+              color: "#ffffff",
+              clamp: true,
+              font: { size: 9, weight: "600" },
+              formatter: (value, context) => {
+                const total = totalsPorFrente[context.dataIndex] || 0;
+                if (!total) return "";
+                const perc = Math.round((value / total) * 100);
+                return value ? `${value} (${perc}%)` : "";
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, ticks: { font: { size: 9 } } },
+            y: { stacked: true, beginAtZero: true }
+          },
+          onClick: (evt, elements) => {
+            if (!elements.length) return;
+            const el = elements[0];
+            const frente = labels[el.index];
+            const status = datasets[el.datasetIndex].label;
+
+            const hoje = toDateOnly(new Date());
+
+            const filtered = chartRows.filter(r => {
+              const f = String(r[COLUMN_MAP.frente] || "").trim();
+              if (status === "Não realizada") {
+                const entregue = r._efEntregueDate;
+                return (
+                  f === frente &&
+                  !entregue
+                );
+              } else {
+                const s = String(r[COLUMN_MAP.efStatus] || "").trim();
+                return f === frente && s === status;
+              }
+            });
+
+            if (!filtered.length) return;
+
+            renderDetail(
+              "efDetailGlobal",
+              filtered,
+              `EF com frente "${frente}" e status "${status}"`,
+              `efFrentes_${frente}_${status}`
+            );
+          }
+        }
+      });
+    }
+// Cor de "semáforo" baseada na carga de horas do recurso
+// horas = esforço do recurso
+// maxHoras = maior carga entre todos os recursos
+// 0–33% -> verde | 33–66% -> amarelo | 66–100% -> vermelho
+// Retorna uma cor interpolada entre verde -> amarelo -> vermelho
+// ratio = horas / maxHoras (0 a 1)
+function getHeatColor(horas, maxHoras) {
+  if (!maxHoras || maxHoras <= 0) return "#cccccc";
+
+  let ratio = horas / maxHoras;
+  ratio = Math.max(0, Math.min(1, ratio));
+
+  const green = { r: 46,  g: 204, b: 113 }; // #2ecc71
+  const yellow = { r: 241, g: 196, b: 15 }; // #f1c40f
+  const red = { r: 231, g: 76,  b: 60 };  // #e74c3c
+
+  let r, g, b;
+
+  if (ratio <= 0.5) {
+    // verde -> amarelo
+    const t = ratio / 0.5;
+    r = green.r + (yellow.r - green.r) * t;
+    g = green.g + (yellow.g - green.g) * t;
+    b = green.b + (yellow.b - green.b) * t;
+  } else {
+    // amarelo -> vermelho
+    const t = (ratio - 0.5) / 0.5;
+    r = yellow.r + (red.r - yellow.r) * t;
+    g = yellow.g + (red.g - yellow.g) * t;
+    b = yellow.b + (red.b - yellow.b) * t;
+  }
+
+  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+}
+
+
+
+    // 🔥 IMPORTANTE: incluímos "DEV - Fábrica" como coluna de data
+    const DATE_HEADERS = new Set([
+      COLUMN_MAP.efPlanejada,
+      COLUMN_MAP.efEntregue,
+      COLUMN_MAP.devPlanejado,
+      COLUMN_MAP.devEntregue,
+      "DEV - Fábrica"
+    ]);
+
+    function isDateColumn(headerName) {
+      return DATE_HEADERS.has(String(headerName).trim());
+    }
+
+    function isEfIdHeader(h) {
+      return /EF\s*-\s*ID/i.test(h);
+    }
+
+    function isDevIdHeader(h) {
+      return /DEV\s*-\s*ID/i.test(h);
+    }
+
+    function isDevCalmHeader(h) {
+      return /DEV\s*-\s*CALM/i.test(h);
+    }
+
+    // Normalização de cabeçalho para casar DETAIL_HEADERS com HEADERS reais da planilha
+    function normalizeHeader(h) {
+      return String(h || "").trim().toLowerCase();
+    }
+
+    // Painel de detalhe reutilizável usando SEMPRE DETAIL_HEADERS
+    function renderDetail(containerId, rows, description, key) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const currentKey = container.dataset.currentKey || "";
+      const newKey = key || description || "";
+
+      // clique no mesmo filtro fecha o painel (toggle)
+      if (currentKey === newKey && container.classList.contains("active")) {
+        container.classList.remove("active");
+        container.innerHTML = "";
+        container.dataset.currentKey = "";
+        return;
+      }
+
+      container.dataset.currentKey = newKey;
+      container.classList.add("active");
+      container.innerHTML = "";
+
+      if (!rows || rows.length === 0) {
+        container.textContent = "Nenhuma linha encontrada para este filtro.";
+        return;
+      }
+
+      // Garante que temos DETAIL_HEADERS definidos; se não, usa HEADERS como fallback
+      const effectiveHeaders = (DETAIL_HEADERS && DETAIL_HEADERS.length)
+        ? DETAIL_HEADERS
+        : HEADERS;
+
+      const title = document.createElement("div");
+      title.className = "detail-local-title";
+      title.textContent = `${description} • ${rows.length} linha(s)`;
+      container.appendChild(title);
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "detail-local-wrapper";
+
+      const table = document.createElement("table");
+
+      const thead = document.createElement("thead");
+      const trh = document.createElement("tr");
+      effectiveHeaders.forEach(h => {
+        const th = document.createElement("th");
+        th.textContent = h;
+        trh.appendChild(th);
+      });
+      thead.appendChild(trh);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      rows.forEach(r => {
+        const tr = document.createElement("tr");
+        effectiveHeaders.forEach(h => {
+          const td = document.createElement("td");
+          const raw = r[h];
+          const linkForCell = r._links && r._links[h];
+
+          let displayValue = raw ?? "";
+
+          if (isDateColumn(h)) {
+            const d = parseDateAny(raw);
+            displayValue = d ? formatDateBR(d) : (raw ?? "");
+          }
+
+          if (linkForCell) {
+            const a = document.createElement("a");
+            a.href = linkForCell;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = displayValue;
+            td.appendChild(a);
+          } else {
+            td.textContent = displayValue;
+          }
+
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+
+      wrapper.appendChild(table);
+      container.appendChild(wrapper);
+    }
+
+    function getActiveRows() {
+      if (!CURRENT_FRENTE) return ALL_ROWS;
+      return ALL_ROWS.filter(r =>
+        String(r[COLUMN_MAP.frente] || "").trim() === CURRENT_FRENTE
+      );
+    }
+
+    function resetAllDetails() {
+      ["efDetailGlobal", "devDetailGlobal", "recursosDetail", "defeitosDetail"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove("active");
+        el.innerHTML = "";
+        el.dataset.currentKey = "";
+      });
+    }
+
+    function setTotalsClickable(el, hasData, containerId, rows, description, key) {
+      el.onclick = null;
+      if (!hasData) {
+        el.style.cursor = "default";
+        el.style.textDecoration = "none";
+        return;
+      }
+      el.style.cursor = "pointer";
+      el.style.textDecoration = "underline";
+      el.onclick = () => renderDetail(containerId, rows, description, key);
+    }
+    function buildAllSections() {
+  resetAllDetails();
+
+  const activeRows = getActiveRows();
+  if (!activeRows.length) {
+    // limpa EF
+    document.getElementById("efPrevMetrics").innerHTML = "";
+    document.getElementById("efConcMetrics").innerHTML = "";
+    document.getElementById("efAprovMetrics").innerHTML = "";
+    document.getElementById("efPendMetrics").innerHTML = "";
+
+    // limpa DEV
+    document.getElementById("devPrevMetrics").innerHTML = "";
+    document.getElementById("devConcMetrics").innerHTML = "";
+    document.getElementById("devPendMetrics").innerHTML = "";
+    document.getElementById("devSemanaPrevMetrics").innerHTML = "";
+    document.getElementById("devSemanaEntMetrics").innerHTML = "";
+
+    // limpa gráfico de recursos (NÃO mexe em recursosMetrics, pq não existe mais)
+    if (recursosChartInstance) {
+      recursosChartInstance.destroy();
+      recursosChartInstance = null;
+    }
+
+    return;
+  }
+
+  buildEfSections(activeRows);
+  buildDevSections(activeRows);
+  buildRecursosSection(activeRows);
+  buildDefeitosSection();
+}
+
+function buildDevSections(rows) {
+  const hoje = toDateOnly(new Date());
+
+  // --- DEV PREVISTOS ATÉ HOJE ---
+  const devPrev = rows.filter(r => {
+    const d = r._devPlanejadoDate;
+    return d && d <= hoje;
+  });
+  const devPrevTotal = devPrev.length;
+  document.getElementById("devPrevBigTotal").textContent = devPrevTotal;
+
+  const devPrevContainer = document.getElementById("devPrevMetrics");
+
+  const devPrevConc = devPrev.filter(r => r._devEntregueDate);
+  const devPrevPend = devPrev.filter(r => !r._devEntregueDate);
+
+  const devPrevCounts = new Map();
+  devPrevCounts.set("Concluídas", devPrevConc);
+  devPrevCounts.set("Pendentes", devPrevPend);
+
+  buildMetricsList(
+    devPrevContainer,
+    devPrevCounts,
+    devPrevTotal,
+    (status, lines) => {
+      renderDetail(
+        "devDetailGlobal",
+        lines,
+        `DEV previstos • ${status}`,
+        `devPrev_${status}`
+      );
+    }
+  );
+
+  const devPrevTotalsEl = document.getElementById("devPrevTotals");
+  setTotalsClickable(
+    devPrevTotalsEl,
+    devPrevTotal > 0,
+    "devDetailGlobal",
+    devPrev,
+    "Todos os DEV previstos",
+    "devPrev_All"
+  );
+  devPrevTotalsEl.textContent = `${devPrevTotal} item(s) previstos`;
+
+  // --- LÓGICA: ATRASADOS FÁBRICA ---
+  // Critério: Tem data de fábrica definida, essa data é MENOR que hoje, e NÃO tem data de entrega.
+  // 1. Atualiza a data no subtítulo do novo card
+  const labelAtraso = document.getElementById("todayLabelDevAtraso");
+  if (labelAtraso) labelAtraso.textContent = formatDateBR(hoje);
+
+  // 2. Filtra: Tem data de fábrica < hoje E não tem data de entrega
+  const devAtrasadosFabrica = rows.filter(r => {
+    const dtFabrica = r._devFabricaDate; 
+    const dtEntregue = r._devEntregueDate;
+    
+    if (!dtFabrica) return false; 
+    if (dtEntregue) return false; // Se já entregou, não conta
+
+    return dtFabrica < hoje; 
+  });
+
+  const devAtrasoTotal = devAtrasadosFabrica.length;
+  
+  // 3. Atualiza o número total no card
+  const elTotalAtraso = document.getElementById("devAtrasoFabricaTotal");
+  if (elTotalAtraso) elTotalAtraso.textContent = devAtrasoTotal;
+
+  // 4. Renderiza a lista agrupada por STATUS GERAL
+  const containerAtraso = document.getElementById("devAtrasoFabricaMetrics");
+  if (containerAtraso) {
+    // Agrupa por Status (ex: Em andamento, Bloqueado)
+    const countsAtraso = groupBy(devAtrasadosFabrica, r => r[COLUMN_MAP.statusGeral] || "Sem Status");
+    
+    buildMetricsList(
+      containerAtraso,
+      countsAtraso,
+      devAtrasoTotal,
+      (status, lines) => {
+        renderDetail(
+          "devDetailGlobal", // Usa o painel de detalhe global de DEV
+          lines,
+          `Atrasados Fábrica • Status: "${status}"`,
+          `devAtrasoFabrica_${status}`
+        );
+      }
+    );
+  }
+
+  // 5. Configura o link "Ver todos"
+  const totalLinkAtraso = document.getElementById("devAtrasoFabricaTotals");
+  if (totalLinkAtraso) {
+    setTotalsClickable(
+      totalLinkAtraso,
+      devAtrasoTotal > 0,
+      "devDetailGlobal",
+      devAtrasadosFabrica,
+      "Todos os itens com Atraso Fábrica",
+      "devAtrasoFabrica_All"
+    );
+    totalLinkAtraso.textContent = `${devAtrasoTotal} item(s) atrasados`;
+  }
+
+  // --- DEV PENDENTES (cronograma) ---
+  const devPendPlan = devPrev.filter(r => !r._devEntregueDate); 
+  const devPendPlanTotal = devPendPlan.length;
+  document.getElementById("devPendPlanBigTotal").textContent = devPendPlanTotal;
+
+  const devPendPlanContainer = document.getElementById("devPendPlanMetrics");
+  const devPendPlanCounts = groupBy(devPendPlan, r => r[COLUMN_MAP.devStatus] || "");
+  buildMetricsList(
+    devPendPlanContainer,
+    devPendPlanCounts,
+    devPendPlanTotal,
+    (status, lines) => {
+      renderDetail(
+        "devDetailGlobal",
+        lines,
+        `DEV pendentes • Status "${status}"`,
+        `devPendPlan_${status}`
+      );
+    }
+  );
+
+  const devPendPlanTotalsEl = document.getElementById("devPendPlanTotals");
+  setTotalsClickable(
+    devPendPlanTotalsEl,
+    devPendPlanTotal > 0,
+    "devDetailGlobal",
+    devPendPlan,
+    "Todos os DEV pendentes (cronograma)",
+    "devPendPlan_All"
+  );
+  devPendPlanTotalsEl.textContent = `${devPendPlanTotal} item(s) pendentes`;
+
+
+  // --- DEV CONCLUÍDOS ---
+  const devConc = rows.filter(r => {
+    const st = (r[COLUMN_MAP.statusGeral] || "").toLowerCase();
+    return st === "concluído" || st === "concluido";
+  });
+  const devConcTotal = devConc.length;
+  document.getElementById("devConcBigTotal").textContent = devConcTotal;
+
+  const devConcContainer = document.getElementById("devConcMetrics");
+  const devConcCounts = groupBy(devConc, r => r[COLUMN_MAP.devStatus] || "");
+  buildMetricsList(
+    devConcContainer,
+    devConcCounts,
+    devConcTotal,
+    (status, lines) => {
+      renderDetail(
+        "devDetailGlobal",
+        lines,
+        `DEV concluídos • Status "${status}"`,
+        `devConc_${status}`
+      );
+    }
+  );
+
+  const devConcTotalsEl = document.getElementById("devConcTotals");
+  setTotalsClickable(
+    devConcTotalsEl,
+    devConcTotal > 0,
+    "devDetailGlobal",
+    devConc,
+    "Todos os DEV concluídos",
+    "devConc_All"
+  );
+  devConcTotalsEl.textContent = `${devConcTotal} item(s) concluídos`;
+
+  // --- DEV PENDENTES (EF entregue + aprovada OK, Status ≠ Concluído) ---
+  const devPend = rows.filter(r => {
+    const st = (r[COLUMN_MAP.statusGeral] || "").toLowerCase();
+    const efEnt = r._efEntregueDate;
+    const aprov = (r[COLUMN_MAP.efAprovacao] || "").trim().toUpperCase();
+    return (
+      st !== "concluído" &&
+      st !== "concluido" &&
+      st !== "" &&
+      efEnt &&
+      aprov === "OK"
+    );
+  });
+  const devPendTotal = devPend.length;
+  document.getElementById("devPendBigTotal").textContent = devPendTotal;
+
+  const devPendContainer = document.getElementById("devPendMetrics");
+  const devPendCounts = groupBy(devPend, r => r[COLUMN_MAP.devStatus] || "");
+  buildMetricsList(
+    devPendContainer,
+    devPendCounts,
+    devPendTotal,
+    (status, lines) => {
+      renderDetail(
+        "devDetailGlobal",
+        lines,
+        `DEV pendentes • Status "${status}"`,
+        `devPend_${status}`
+      );
+    }
+  );
+
+  const devPendTotalsEl = document.getElementById("devPendTotals");
+  setTotalsClickable(
+    devPendTotalsEl,
+    devPendTotal > 0,
+    "devDetailGlobal",
+    devPend,
+    "Todos os DEV pendentes",
+    "devPend_All"
+  );
+  devPendTotalsEl.textContent = `${devPendTotal} item(s) pendentes`;
+
+  // --- PREVISÃO DA SEMANA (Previstas da semana = "X") ---
+  const devSemanaPrev = rows.filter(r => {
+    const v = (r["Previstas da semana"] || "").trim().toUpperCase();
+    return v === "X";
+  });
+  const devSemanaPrevTotal = devSemanaPrev.length;
+  const devSemanaPrevHoras = devSemanaPrev.reduce((acc, r) => acc + (r._horasPlanejadasNum || 0), 0);
+
+  // [ALTERADO] Big Number agora recebe as HORAS
+  document.getElementById("devSemanaPrevBigTotal").textContent = formatNumberBR(devSemanaPrevHoras) + 'h';
+  
+  // [ALTERADO] Label agora recebe a quantidade de ITENS
+  const devSemanaPrevLabel = document.getElementById("devSemanaPrevLabel");
+  if(devSemanaPrevLabel) {
+      devSemanaPrevLabel.textContent = `previstas • ${devSemanaPrevTotal} itens`;
+  }
+
+  const devSemanaPrevContainer = document.getElementById("devSemanaPrevMetrics");
+  const devSemanaPrevCounts = groupBy(devSemanaPrev, r => r[COLUMN_MAP.devStatus] || "");
+  buildMetricsList(
+    devSemanaPrevContainer,
+    devSemanaPrevCounts,
+    devSemanaPrevTotal,
+    (status, lines) => {
+      renderDetail(
+        "devDetailGlobal",
+        lines,
+        `Previsão da semana • Status "${status}"`,
+        `devSemanaPrev_${status}`
+      );
+    }
+  );
+
+  const devSemanaPrevTotalsEl = document.getElementById("devSemanaPrevTotals");
+  setTotalsClickable(
+    devSemanaPrevTotalsEl,
+    devSemanaPrevTotal > 0,
+    "devDetailGlobal",
+    devSemanaPrev,
+    "Todas as previsões da semana",
+    "devSemanaPrev_All"
+  );
+  devSemanaPrevTotalsEl.textContent = `${devSemanaPrevTotal} item(s) previstos na semana`;
+
+  // --- ENTREGAS DA SEMANA (Entregues na semana = "X") ---
+  const devSemanaEnt = rows.filter(r => {
+    const v = (r["Entregues na semana"] || "").trim().toUpperCase();
+    return v === "X";
+  });
+  const devSemanaEntTotal = devSemanaEnt.length;
+  const devSemanaEntHoras = devSemanaEnt.reduce((acc, r) => acc + (r._horasPlanejadasNum || 0), 0);
+
+  // [ALTERADO] Big Number agora recebe as HORAS
+  document.getElementById("devSemanaEntBigTotal").textContent = formatNumberBR(devSemanaEntHoras) + 'h';
+
+  // [ALTERADO] Label agora recebe a quantidade de ITENS
+  const devSemanaEntLabel = document.getElementById("devSemanaEntLabel");
+  if(devSemanaEntLabel) {
+      devSemanaEntLabel.textContent = `entregues • ${devSemanaEntTotal} itens`;
+  }
+
+  const devSemanaEntContainer = document.getElementById("devSemanaEntMetrics");
+  const devSemanaEntCounts = groupBy(devSemanaEnt, r => r[COLUMN_MAP.devStatus] || "");
+  buildMetricsList(
+    devSemanaEntContainer,
+    devSemanaEntCounts,
+    devSemanaEntTotal,
+    (status, lines) => {
+      renderDetail(
+        "devDetailGlobal",
+        lines,
+        `Entregas da semana • Status "${status}"`,
+        `devSemanaEnt_${status}`
+      );
+    }
+  );
+
+  const devSemanaEntTotalsEl = document.getElementById("devSemanaEntTotals");
+  setTotalsClickable(
+    devSemanaEntTotalsEl,
+    devSemanaEntTotal > 0,
+    "devDetailGlobal",
+    devSemanaEnt,
+    "Todas as entregas da semana",
+    "devSemanaEnt_All"
+  );
+  devSemanaEntTotalsEl.textContent = `${devSemanaEntTotal} item(s) entregues na semana`;
+
+  // --- AGUARDANDO ALOCAÇÃO (NOVO CARD) ---
+  // Filtros: EF - Aprovação = OK; Fábrica - Responsável = Fabrica SPRO; Status = Em Andamento
+   const aguardAloc = rows.filter(r => {
+     const aprov = (r[COLUMN_MAP.efAprovacao] || "").trim().toUpperCase();
+     const resp = (r[COLUMN_MAP.fabricaResponsavel] || "").trim();
+     const st = (r[COLUMN_MAP.statusGeral] || "").trim();
+    
+  //    Comparação exata ou ajustada conforme necessidade da base
+    return (
+      aprov === "OK" &&
+      resp === "Fabrica SPRO" &&
+      st === "Em andamento"
+    );
+  });
+
+  const aguardAlocTotal = aguardAloc.length;
+  document.getElementById("aguardAlocBigTotal").textContent = aguardAlocTotal;
+
+  const aguardAlocContainer = document.getElementById("aguardAlocMetrics");
+  // Agrupando por DEV - Status para manter padrão visual (Atrasado/No Prazo etc)
+  const aguardAlocCounts = groupBy(aguardAloc, r => r[COLUMN_MAP.devStatus] || "");
+
+  buildMetricsList(
+    aguardAlocContainer,
+    aguardAlocCounts,
+    aguardAlocTotal,
+    (status, lines) => {
+      renderDetail(
+        "devDetailGlobal",
+        lines,
+        `Aguardando Alocação • Status "${status}"`,
+        `aguardAloc_${status}`
+      );
+    }
+  );
+
+  const aguardAlocTotalsEl = document.getElementById("aguardAlocTotals");
+  setTotalsClickable(
+    aguardAlocTotalsEl,
+    aguardAlocTotal > 0,
+    "devDetailGlobal",
+    aguardAloc,
+    "Todos os itens Aguardando Alocação",
+    "aguardAloc_All"
+  );
+  aguardAlocTotalsEl.textContent = `${aguardAlocTotal} item(s) aguardando`;
+}
+
+
+    function buildEfSections(rows) {
+      const hoje = toDateOnly(new Date());
+
+      const efPrev = rows.filter(r => {
+        const d = r._efPlanejadaDate;
+        return d && d <= hoje;
+      });
+      const efPrevTotal = efPrev.length;
+
+      document.getElementById("efPrevBigTotal").textContent = efPrevTotal;
+
+      const efPrevContainer = document.getElementById("efPrevMetrics");
+      const efPrevConc = efPrev.filter(r => r._efEntregueDate);
+      const efPrevPend = efPrev.filter(r => !r._efEntregueDate);
+
+      const efPrevCounts = new Map();
+      efPrevCounts.set("Concluídas", efPrevConc);
+      efPrevCounts.set("Pendentes", efPrevPend);
+      buildMetricsList(
+        efPrevContainer,
+        efPrevCounts,
+        efPrevTotal,
+        (status, lines) => {
+          renderDetail(
+            "efDetailGlobal",
+            lines,
+            `EF previstas • ${status}`,
+            `efPrev_${status}`
+          );
+        }
+      );
+
+      const efPrevTotalsEl = document.getElementById("efPrevTotals");
+      setTotalsClickable(
+        efPrevTotalsEl,
+        efPrevTotal > 0,
+        "efDetailGlobal",
+        efPrev,
+        "Todas as EF previstas até hoje",
+        "efPrev_All"
+      );
+      efPrevTotalsEl.textContent = `${efPrevTotal} item(s) previstas`;
+
+      const efConc = rows.filter(r => r._efEntregueDate);
+      const efConcTotal = efConc.length;
+      document.getElementById("efConcBigTotal").textContent = efConcTotal;
+
+      const efConcContainer = document.getElementById("efConcMetrics");
+      const efConcCounts = groupBy(efConc, r => r[COLUMN_MAP.efStatus] || "");
+      buildMetricsList(
+        efConcContainer,
+        efConcCounts,
+        efConcTotal,
+        (status, lines) => {
+          renderDetail(
+            "efDetailGlobal",
+            lines,
+            `EF concluídas • Status "${status}"`,
+            `efConc_${status}`
+          );
+        }
+      );
+
+      const efConcTotalsEl = document.getElementById("efConcTotals");
+      setTotalsClickable(
+        efConcTotalsEl,
+        efConcTotal > 0,
+        "efDetailGlobal",
+        efConc,
+        "Todas as EF concluídas",
+        "efConc_All"
+      );
+      efConcTotalsEl.textContent = `${efConcTotal} item(s) concluídas`;
+
+      const efAprov = efConc.filter(r => ((r[COLUMN_MAP.efAprovacao] || "").trim() !== "") && !r._devEntregueDate);
+      const efAprovTotal = efAprov.length;
+      document.getElementById("efAprovBigTotal").textContent = efAprovTotal;
+
+      const efAprovContainer = document.getElementById("efAprovMetrics");
+      const efAprovCounts = groupBy(efAprov, r => r[COLUMN_MAP.efAprovacao] || "");
+      buildMetricsList(
+        efAprovContainer,
+        efAprovCounts,
+        efAprovTotal,
+        (aprov, lines) => {
+          renderDetail(
+            "efDetailGlobal",
+            lines,
+            `Aprovação das EFs • "${aprov}"`,
+            `efAprov_${aprov}`
+          );
+        }
+      );
+
+      const efAprovTotalsEl = document.getElementById("efAprovTotals");
+      setTotalsClickable(
+        efAprovTotalsEl,
+        efAprovTotal > 0,
+        "efDetailGlobal",
+        efAprov,
+        "Todas as EFs com aprovação",
+        "efAprov_All"
+      );
+      efAprovTotalsEl.textContent = `${efAprovTotal} item(s) avaliados`;
+
+      const efPend = efPrev.filter(r => !r._efEntregueDate);
+      const efPendTotal = efPend.length;
+      document.getElementById("efPendBigTotal").textContent = efPendTotal;
+
+      const efPendContainer = document.getElementById("efPendMetrics");
+      const efPendCounts = groupBy(efPend, r => r[COLUMN_MAP.efStatus] || "");
+      buildMetricsList(
+        efPendContainer,
+        efPendCounts,
+        efPendTotal,
+        (status, lines) => {
+          renderDetail(
+            "efDetailGlobal",
+            lines,
+            `EF pendentes • Status "${status}"`,
+            `efPend_${status}`
+          );
+        }
+      );
+
+      const efPendTotalsEl = document.getElementById("efPendTotals");
+      setTotalsClickable(
+        efPendTotalsEl,
+        efPendTotal > 0,
+        "efDetailGlobal",
+        efPend,
+        "Todas as EF pendentes",
+        "efPend_All"
+      );
+      efPendTotalsEl.textContent = `${efPendTotal} item(s) pendentes`;
+
+  const frenteAgg = new Map();
+  efeForChart.forEach(r => {
+    const f = (r[COLUMN_MAP.frente] || "").trim();
+    const st = (r[COLUMN_MAP.efStatus] || "").trim();
+    if (!frenteAgg.has(f)) frenteAgg.set(f, {});
+    
+  // Totalizador do gráfico de EFs por frente
+  (function(){
+    const total = [...frenteAgg.values()].reduce((acc, counters) => {
+      return acc + STATUS_ORDER.reduce((a, st) => a + (counters[st] || 0), 0);
+    }, 0);
+    const totalEl = document.getElementById("efFrentesBigTotal");
+    const labelEl = document.getElementById("efFrentesBigLabel");
+    if (totalEl) totalEl.textContent = total;
+    if (labelEl) labelEl.textContent = total === 1 ? "item concluído" : "itens concluídos";
+  })();
+
+const counters = frenteAgg.get(f);
+    counters[st] = (counters[st] || 0) + 1;
+  });
+
+
+  // Totalizador do gráfico de EFs por frente
+  const efFrentesTotal = [...frenteAgg.values()].reduce(
+    (acc, counters) =>
+      acc +
+      STATUS_ORDER.reduce((a, st) => a + (counters[st] || 0), 0),
+    0
+  );
+  const efFrentesBigTotalEl = document.getElementById("efFrentesBigTotal");
+  const efFrentesBigLabelEl = document.getElementById("efFrentesBigLabel");
+  if (efFrentesBigTotalEl) efFrentesBigTotalEl.textContent = efFrentesTotal;
+  if (efFrentesBigLabelEl)
+    efFrentesBigLabelEl.textContent =
+      efFrentesTotal === 1 ? "item concluído" : "itens concluídos";
+
+  const frentesLabels = [...frenteAgg.entries()]
+    .map(([frente, counters]) => ({
+      frente,
+      total: STATUS_ORDER.reduce(
+        (acc, st) => acc + (counters[st] || 0),
+        0
+      )
+    }))
+    .sort((a, b) => {
+      if (b.total !== a.total) return b.total - a.total;
+      return a.frente.localeCompare(b.frente, "pt-BR");
+    })
+    .map(item => item.frente);
+
+  const ctx = document.getElementById("efFrentesChart");
+  if (efFrentesChartInstance) {
+    efFrentesChartInstance.destroy();
+  }
+  efFrentesChartInstance = createFrentesChart(
+    ctx,
+    frenteAgg,
+    frentesLabels,
+    efeForChart
+  );
+    }
+
+function buildEfSections(rows) {
+  const hoje = toDateOnly(new Date());
+
+  // --- PREVISTAS ATÉ HOJE ---
+  const efPrev = rows.filter(r => {
+    const d = r._efPlanejadaDate;
+    return d && d <= hoje;
+  });
+  const efPrevTotal = efPrev.length;
+
+  document.getElementById("efPrevBigTotal").textContent = efPrevTotal;
+
+  const efPrevContainer = document.getElementById("efPrevMetrics");
+  const efPrevConc = efPrev.filter(r => r._efEntregueDate);
+      const efPrevPend = efPrev.filter(r => !r._efEntregueDate);
+
+      const efPrevCounts = new Map();
+      efPrevCounts.set("Concluídas", efPrevConc);
+      efPrevCounts.set("Pendentes", efPrevPend);
+  buildMetricsList(
+    efPrevContainer,
+    efPrevCounts,
+    efPrevTotal,
+    (status, lines) => {
+      renderDetail(
+        "efDetailGlobal",
+        lines,
+        `EF previstas • ${status}`,
+        `efPrev_${status}`
+      );
+    }
+  );
+
+  const efPrevTotalsEl = document.getElementById("efPrevTotals");
+  setTotalsClickable(
+    efPrevTotalsEl,
+    efPrevTotal > 0,
+    "efDetailGlobal",
+    efPrev,
+    "Todas as EF previstas até hoje",
+    "efPrev_All"
+  );
+  efPrevTotalsEl.textContent = `${efPrevTotal} item(s) previstas`;
+
+  // --- CONCLUÍDAS ---
+  const efConc = rows.filter(r => r._efEntregueDate);
+  const efConcTotal = efConc.length;
+  document.getElementById("efConcBigTotal").textContent = efConcTotal;
+
+  const efConcContainer = document.getElementById("efConcMetrics");
+  const efConcCounts = groupBy(efConc, r => r[COLUMN_MAP.efStatus] || "");
+  buildMetricsList(
+    efConcContainer,
+    efConcCounts,
+    efConcTotal,
+    (status, lines) => {
+      renderDetail(
+        "efDetailGlobal",
+        lines,
+        `EF concluídas • Status "${status}"`,
+        `efConc_${status}`
+      );
+    }
+  );
+
+  const efConcTotalsEl = document.getElementById("efConcTotals");
+  setTotalsClickable(
+    efConcTotalsEl,
+    efConcTotal > 0,
+    "efDetailGlobal",
+    efConc,
+    "Todas as EF concluídas",
+    "efConc_All"
+  );
+  efConcTotalsEl.textContent = `${efConcTotal} item(s) concluídas`;
+
+  // --- APROVAÇÃO ---
+  
+  const efAprov = efConc.filter(
+    r => ((r[COLUMN_MAP.efAprovacao] || "").trim() !== "") && !r._devEntregueDate
+  );
+  const efAprovTotal = efAprov.length;
+
+  // Itens concluídos ainda pendentes de aprovação (EF - Entregue preenchida e EF - Aprovação vazia)
+  const efAprovPend = efConc.filter(
+    r =>
+      ((r[COLUMN_MAP.efAprovacao] || "").trim() === "") &&
+      !r._devEntregueDate
+  );
+  const efAprovPendTotal = efAprovPend.length;
+
+  // Conjunto completo para o card (OK, NOK e Pendente)
+  const efAprovAll = efAprov.concat(efAprovPend);
+  const efAprovAllTotal = efAprovTotal + efAprovPendTotal;
+
+  document.getElementById("efAprovBigTotal").textContent = efAprovAllTotal;
+
+  const efAprovContainer = document.getElementById("efAprovMetrics");
+  const efAprovCounts = groupBy(
+    efAprovAll,
+    r => {
+      const aprov = (r[COLUMN_MAP.efAprovacao] || "").trim();
+      return aprov === "" ? "Pendente" : aprov;
+    }
+  );
+
+  buildMetricsList(
+    efAprovContainer,
+    efAprovCounts,
+    efAprovAllTotal,
+    (aprov, lines) => {
+      renderDetail(
+        "efDetailGlobal",
+        lines,
+        `Aprovação das EFs • "${aprov}"`,
+        `efAprov_${aprov}`
+      );
+    }
+  );
+
+  const efAprovTotalsEl = document.getElementById("efAprovTotals");
+  setTotalsClickable(
+    efAprovTotalsEl,
+    efAprovAllTotal > 0,
+    "efDetailGlobal",
+    efAprovAll,
+    "Todas as EFs avaliadas ou pendentes de aprovação",
+    "efAprov_All"
+  );
+  efAprovTotalsEl.textContent = `${efAprovAllTotal} item(s) avaliados/pendentes`;
+
+// --- PENDENTES ---
+  const efPend = efPrev.filter(r => !r._efEntregueDate);
+  const efPendTotal = efPend.length;
+  document.getElementById("efPendBigTotal").textContent = efPendTotal;
+
+  const efPendContainer = document.getElementById("efPendMetrics");
+  const efPendCounts = groupBy(efPend, r => r[COLUMN_MAP.efStatus] || "");
+  buildMetricsList(
+    efPendContainer,
+    efPendCounts,
+    efPendTotal,
+    (status, lines) => {
+      renderDetail(
+        "efDetailGlobal",
+        lines,
+        `EF pendentes • Status "${status}"`,
+        `efPend_${status}`
+      );
+    }
+  );
+
+  const efPendTotalsEl = document.getElementById("efPendTotals");
+  setTotalsClickable(
+    efPendTotalsEl,
+    efPendTotal > 0,
+    "efDetailGlobal",
+    efPend,
+    "Todas as EF pendentes",
+    "efPend_All"
+  );
+  efPendTotalsEl.textContent = `${efPendTotal} item(s) pendentes`;
+
+  
+// --- GRÁFICO 1: EFs FINALIZADAS por frente ---
+  const efeForChart = efConc.filter(r => {
+    const st = (r[COLUMN_MAP.efStatus] || "").trim();
+    return STATUS_ORDER.includes(st);
+  });
+
+  // destrói instâncias anteriores
+  if (efFrentesFinalizadasInstance) { efFrentesFinalizadasInstance.destroy(); efFrentesFinalizadasInstance = null; }
+  if (efFrentesPendentesInstance)   { efFrentesPendentesInstance.destroy();   efFrentesPendentesInstance = null;   }
+  // mantém compatibilidade com código legado que usa efFrentesChartInstance
+  if (efFrentesChartInstance) { efFrentesChartInstance.destroy(); efFrentesChartInstance = null; }
+
+  if (efeForChart.length) {
+    const frenteAggFin = new Map();
+    efeForChart.forEach(r => {
+      const f = (r[COLUMN_MAP.frente] || "").trim();
+      const st = (r[COLUMN_MAP.efStatus] || "").trim();
+      if (!frenteAggFin.has(f)) frenteAggFin.set(f, {});
+      const c = frenteAggFin.get(f);
+      c[st] = (c[st] || 0) + 1;
+    });
+
+    const totalFin = efeForChart.length;
+    const elTotFin = document.getElementById("efFrentesFinalizadasTotal");
+    const elLblFin = document.getElementById("efFrentesFinalizadasLabel");
+    if (elTotFin) elTotFin.textContent = totalFin;
+    if (elLblFin) elLblFin.textContent = totalFin === 1 ? "item" : "itens";
+
+    const labelsFin = [...frenteAggFin.entries()]
+      .map(([f, c]) => ({ f, total: STATUS_ORDER.reduce((a, s) => a + (c[s] || 0), 0) }))
+      .sort((a, b) => b.total - a.total || a.f.localeCompare(b.f, "pt-BR"))
+      .map(x => x.f);
+
+    const ctxFin = document.getElementById("efFrentesFinalizadasChart");
+    if (ctxFin) {
+      efFrentesFinalizadasInstance = createFrentesChart(ctxFin, frenteAggFin, labelsFin, efeForChart, STATUS_ORDER);
+    }
+  }
+
+  // --- GRÁFICO 2: EFs PENDENTES (não realizadas) por frente + status ---
+  const efNaoRealizadas = rows.filter(r => {
+    const f = (r[COLUMN_MAP.frente] || "").trim();
+    return f && !r._efEntregueDate;
+  });
+
+  if (efNaoRealizadas.length) {
+    const frenteAggPend = new Map();
+    efNaoRealizadas.forEach(r => {
+      const f  = (r[COLUMN_MAP.frente] || "").trim();
+      const st = (r[COLUMN_MAP.efStatus] || "").trim() || "Sem status";
+      if (!frenteAggPend.has(f)) frenteAggPend.set(f, {});
+      const c = frenteAggPend.get(f);
+      c[st] = (c[st] || 0) + 1;
+    });
+
+    const totalPend = efNaoRealizadas.length;
+    const elTotPend = document.getElementById("efFrentesPendentesTotal");
+    const elLblPend = document.getElementById("efFrentesPendentesLabel");
+    if (elTotPend) elTotPend.textContent = totalPend;
+    if (elLblPend) elLblPend.textContent = totalPend === 1 ? "item" : "itens";
+
+    // Descobre quais status existem nas pendentes, na ordem STATUS_ORDER + restantes
+    const statusPendSet = new Set();
+    efNaoRealizadas.forEach(r => {
+      const st = (r[COLUMN_MAP.efStatus] || "").trim() || "Sem status";
+      statusPendSet.add(st);
+    });
+    const statusPend = [
+      ...STATUS_ORDER.filter(s => statusPendSet.has(s)),
+      ...[...statusPendSet].filter(s => !STATUS_ORDER.includes(s))
+    ];
+
+    const labelsPend = [...frenteAggPend.entries()]
+      .map(([f, c]) => ({ f, total: statusPend.reduce((a, s) => a + (c[s] || 0), 0) }))
+      .sort((a, b) => b.total - a.total || a.f.localeCompare(b.f, "pt-BR"))
+      .map(x => x.f);
+
+    const ctxPend = document.getElementById("efFrentesPendentesChart");
+    if (ctxPend) {
+      efFrentesPendentesInstance = createFrentesChart(ctxPend, frenteAggPend, labelsPend, efNaoRealizadas, statusPend);
+    }
+  }
+
+}
+function buildRecursosSection(rows) {
+  // Linhas que entram na capacidade:
+  // Status ≠ Concluído, EF - Entregue preenchida, EF - Aprovação = OK
+  const recursosRows = rows.filter(r => {
+    const st = (r[COLUMN_MAP.statusGeral] || "").trim().toLowerCase();
+    const efEnt = r._efEntregueDate;
+    const aprov = (r[COLUMN_MAP.efAprovacao] || "").trim().toLowerCase();
+    return (
+      st !== "concluído" &&
+      st !== "concluido" &&
+      efEnt &&
+      aprov === "ok"
+    );
+  });
+
+  // Agrupa por Fábrica - Responsável (ou "Não informado")
+  const recursosMap = groupBy(
+    recursosRows,
+    r => (r[COLUMN_MAP.fabricaResponsavel] || "Não informado").trim() || "Não informado"
+  );
+
+  const recursosAgg = [];
+  const hoje = toDateOnly(new Date());
+
+  recursosMap.forEach((linhas, nome) => {
+    const horas = linhas.reduce(
+      (acc, r) => acc + (r._esforcoCalmNum || 0),
+      0
+    );
+
+    // Data mais distante de DEV - Fábrica para este recurso
+    let maxDevFabrica = null;
+    linhas.forEach(r => {
+      const d = r._devFabricaDate;
+      if (d && (!maxDevFabrica || d > maxDevFabrica)) {
+        maxDevFabrica = d;
+      }
+    });
+
+    const dataMaxDevFabrica = maxDevFabrica ? formatDateBR(maxDevFabrica) : "";
+
+    // Duração em dias (hoje -> última DEV - Fábrica). Se passado ou ausente, fica 0.
+    let durDias = 0;
+    if (maxDevFabrica && maxDevFabrica >= hoje) {
+      const diffMs = maxDevFabrica.getTime() - hoje.getTime();
+      durDias = Math.max(0, Math.round(diffMs / (24 * 60 * 60 * 1000)) + 1);
+    }
+
+    recursosAgg.push({
+      nome,
+      horas,
+      linhas,
+      qtd: linhas.length,
+      dataMaxDevFabrica,
+      durDias
+    });
+  });
+
+  // Garante que todos os usuários CALM apareçam, mesmo com 0 horas,
+  // E remove do gráfico quem NÃO está na lista USUARIOS_CALM (quando a lista existe)
+  if (Array.isArray(USUARIOS_CALM) && USUARIOS_CALM.length) {
+    const norm = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const listaNorm = new Set(USUARIOS_CALM.map(norm));
+
+    // Adiciona quem está na lista mas não tem demandas
+    const existentes = new Set(recursosAgg.map(r => (r.nome || "").trim()));
+    USUARIOS_CALM.forEach(rawNome => {
+      const n = String(rawNome || "").trim();
+      if (n && !existentes.has(n)) {
+        recursosAgg.push({ nome: n, horas: 0, linhas: [], qtd: 0, dataMaxDevFabrica: "", durDias: 0 });
+      }
+    });
+
+    // Remove quem NÃO está na lista
+    recursosAgg.splice(0, recursosAgg.length,
+      ...recursosAgg.filter(r => listaNorm.has(norm(r.nome)))
+    );
+  }
+
+  // Ordena por duração (barra mais longa primeiro), depois horas e nome
+  recursosAgg.sort((a, b) => {
+    if ((b.durDias || 0) !== (a.durDias || 0)) return (b.durDias || 0) - (a.durDias || 0);
+    if (b.horas !== a.horas) return b.horas - a.horas;
+    return String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR");
+  });
+
+  const totalHoras = recursosAgg.reduce((acc, r) => acc + r.horas, 0);
+  const totalDem = recursosRows.length;
+
+  document.getElementById("recursosBigTotal").textContent =
+    `${formatNumberBR(totalHoras)} h`;
+  document.getElementById("recursosBigLabel").textContent =
+    `${totalDem} demanda(s)`;
+
+  // Gráfico de capacidade em formato "Gantt" (dias até a última entrega planejada)
+  if (recursosChartInstance) recursosChartInstance.destroy();
+  if (recursosAgg.length) {
+    recursosChartInstance = createRecursosChart(
+      document.getElementById("recursosChart"),
+      recursosAgg
+    );
+  }
+}
+
+
+    function renderDefeitosDetail(rows, description, key) {
+  const container = document.getElementById("defeitosDetail");
+  if (!container) return;
+
+  const currentKey = container.dataset.currentKey || "";
+  if (currentKey === key && container.classList.contains("active")) {
+    container.classList.remove("active");
+    container.innerHTML = "";
+    container.dataset.currentKey = "";
+    return;
+  }
+
+  container.dataset.currentKey = key;
+  container.classList.add("active");
+  container.innerHTML = "";
+
+  if (!rows || !rows.length) {
+    container.textContent = "Nenhum defeito encontrado para este filtro.";
+    return;
+  }
+
+  const DEFEITOS_HEADERS = ["Título", "Tipo", "Status", "Responsável.1", "Escopo", "Timebox", "Início", "Conclusão planejada", "Data de conclusão real", "Prioridade"];
+
+  const title = document.createElement("div");
+  title.className = "detail-local-title";
+  title.textContent = `${description} • ${rows.length} item(s)`;
+  container.appendChild(title);
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "detail-local-wrapper";
+
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const trh = document.createElement("tr");
+  DEFEITOS_HEADERS.forEach(h => {
+    const th = document.createElement("th");
+    th.textContent = h === "Responsável.1" ? "Responsável" : h;
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh);
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    DEFEITOS_HEADERS.forEach(h => {
+      const td = document.createElement("td");
+      td.textContent = r[h] ?? "";
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrapper.appendChild(table);
+  container.appendChild(wrapper);
+}
+
+    function buildDefeitosSection() {
+  const defeitos = CALM_ROWS;
+
+  const fechados = defeitos.filter(d => d._status.toLowerCase() === "concluído" || d._status.toLowerCase() === "concluido");
+  const abertos  = defeitos.filter(d => d._status.toLowerCase() !== "concluído" && d._status.toLowerCase() !== "concluido");
+
+  document.getElementById("defeitosBigTotal").textContent      = abertos.length;
+  document.getElementById("defeitosFechadosTotal").textContent = fechados.length;
+  document.getElementById("defeitosAbertosTotal").textContent  = abertos.length;
+
+  // Helper: extrai primeira tag da célula (pode ter múltiplas separadas por \n)
+  function extractTags(tagCell) {
+    if (!tagCell) return ["Sem tag"];
+    return String(tagCell).split(/\n/).map(t => {
+      // Remove numeração "1. Defeito: X" -> "X"
+      const m = t.trim().match(/^\d+\.\s*Defeito:\s*(.+)$/i);
+      return m ? m[1].trim() : t.trim();
+    }).filter(Boolean);
+  }
+
+  // Agrupa por tag (usa apenas a primeira tag de cada item)
+  function groupByTag(rows) {
+    const map = new Map();
+    rows.forEach(d => {
+      const tags = extractTags(d["Tags"]);
+      const tag = tags[0] || "Sem tag";
+      if (!map.has(tag)) map.set(tag, []);
+      map.get(tag).push(d);
+    });
+    return map;
+  }
+
+  // Renderiza lista de tags num card
+  function buildTagMetrics(containerId, rows, total, colorClass, allLabel, allKey) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = "";
+    const tagMap = groupByTag(rows);
+    const entries = [...tagMap.entries()].sort((a, b) => b[1].length - a[1].length);
+
+    entries.forEach(([tag, items]) => {
+      const li = document.createElement("li");
+      li.className = "metric-item";
+      li.dataset.status = colorClass;
+
+      const dot = document.createElement("span");
+      dot.className = "status-dot " + (colorClass === "good" ? "status-dot-antecipado" : "status-dot-atrasado");
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "label";
+      labelSpan.appendChild(dot);
+      labelSpan.appendChild(document.createTextNode(tag));
+
+      const pill = document.createElement("span");
+      pill.className = "pill";
+      pill.style.color = colorClass === "good" ? "var(--sap-good)" : "var(--sap-bad)";
+      pill.textContent = `${items.length} • ${formatPercent(items.length, total)}`;
+
+      const valueSpan = document.createElement("span");
+      valueSpan.className = "value";
+      valueSpan.appendChild(pill);
+
+      li.appendChild(labelSpan);
+      li.appendChild(valueSpan);
+      li.addEventListener("click", () =>
+        renderDefeitosDetail(items, `${allLabel} • Tag "${tag}"`, `${allKey}_${tag}`)
+      );
+      container.appendChild(li);
+    });
+  }
+
+  buildTagMetrics("defeitosFechadosMetrics", fechados, fechados.length, "good", "Defeitos Fechados", "defeitos_fechados");
+  buildTagMetrics("defeitosAbertosMetrics",  abertos,  abertos.length,  "bad",  "Defeitos em Aberto", "defeitos_abertos");
+
+  // Clique nos totais dos cards
+  const elFechados = document.getElementById("defeitosFechadosTotal");
+  elFechados.style.cursor = "pointer";
+  elFechados.style.textDecoration = "underline";
+  elFechados.onclick = () => renderDefeitosDetail(fechados, "Defeitos Fechados (Concluído)", "defeitos_fechados_all");
+
+  const elAbertos = document.getElementById("defeitosAbertosTotal");
+  elAbertos.style.cursor = "pointer";
+  elAbertos.style.textDecoration = "underline";
+  elAbertos.onclick = () => renderDefeitosDetail(abertos, "Todos os Defeitos em Aberto", "defeitos_abertos_all");
+
+  // Gráfico por desenvolvedor — SOMENTE abertos
+  const porDev = new Map();
+  abertos.forEach(d => {
+    const nome = d._responsavel || "Sem responsável";
+    if (!porDev.has(nome)) porDev.set(nome, []);
+    porDev.get(nome).push(d);
+  });
+
+  const devEntries = [...porDev.entries()].sort((a, b) => b[1].length - a[1].length);
+  const devLabels  = devEntries.map(e => e[0]);
+  const devValues  = devEntries.map(e => e[1].length);
+  const devRows    = devEntries.map(e => e[1]);
+
+  const maxVal = Math.max(...devValues, 1);
+  const colors = devValues.map(v => getHeatColor(v, maxVal));
+
+  if (defeitosChartInstance) defeitosChartInstance.destroy();
+  if (devLabels.length) {
+    const ctx = document.getElementById("defeitosChart");
+    defeitosChartInstance = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: devLabels,
+        datasets: [{ label: "Defeitos em aberto", data: devValues, backgroundColor: colors, borderColor: colors, borderWidth: 1 }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => `${ctx.parsed.x} defeito(s) em aberto` } },
+          datalabels: {
+            anchor: "center", align: "center", color: "#ffffff", clamp: true,
+            font: { size: 9, weight: "600" },
+            formatter: val => val || ""
+          }
+        },
+        scales: {
+          x: { beginAtZero: true, ticks: { stepSize: 1 } },
+          y: { ticks: { font: { size: 9 } } }
+        },
+        onClick: (evt, elements) => {
+          if (!elements.length) return;
+          const idx  = elements[0].index;
+          const nome = devLabels[idx];
+          const rows = devRows[idx];
+          if (!rows || !rows.length) return;
+          renderDefeitosDetail(rows, `Defeitos em Aberto • Desenvolvedor "${nome}"`, `defeitos_dev_${nome}`);
+        }
+      }
+    });
+  }
+}
+
+    function buildFrenteFilter() {
+      const frentes = Array.from(
+        new Set(
+          ALL_ROWS.map(r =>
+            String(r[COLUMN_MAP.frente] || "").trim()
+          ).filter(f => f)
+        )
+      ).sort();
+
+      frenteFilter.innerHTML =
+        '<option value="">Todas as frentes</option>' +
+        frentes.map(f => `<option value="${f}">${f}</option>`).join("");
+    }
+
+
+    // Lê workbook e monta ALL_ROWS + DETAIL_HEADERS
+    function processWorkbook(workbook, labelText) {
+      const sheetName = "Principal";
+      const sheet = workbook.Sheets[sheetName];
+      if (!sheet) {
+        throw new Error('A aba "Principal" não foi encontrada na planilha.');
+      }
+
+      // Aba Parâmetros: CALM_BASE_URL e USUÁRIOS_CALM
+      const paramSheet =
+        workbook.Sheets["Parâmetros"] ||
+        workbook.Sheets["Parametros"] ||
+        workbook.Sheets["Parametros "] ||
+        workbook.Sheets["Parâmetros "];
+
+      CALM_BASE_URL = "";
+      USUARIOS_CALM = [];
+
+      if (paramSheet) {
+        if (paramSheet["B2"]) {
+          CALM_BASE_URL = String(
+            paramSheet["B2"].v || paramSheet["B2"].w || ""
+          ).trim();
+        }
+
+        const paramAoA = XLSX.utils.sheet_to_json(paramSheet, {
+          header: 1,
+          defval: ""
+        });
+
+        // Localiza coluna pelo cabeçalho (tolerante a acentos e espaços)
+        let usuariosCol = -1;
+        let headerRow = -1;
+
+        for (let r = 0; r < paramAoA.length; r++) {
+          const row = paramAoA[r];
+          for (let c = 0; c < row.length; c++) {
+            const val = String(row[c] || "")
+              .trim()
+              .toLowerCase()
+              .normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // remove acentos
+            if (val === "usuarios calm") {
+              usuariosCol = c;
+              headerRow = r;
+              break;
+            }
+          }
+          if (usuariosCol !== -1) break;
+        }
+
+        // Fallback: se não achou pelo cabeçalho, usa coluna C (índice 2) diretamente
+        if (usuariosCol === -1) {
+          usuariosCol = 2;
+          headerRow = 0;
+        }
+
+        if (usuariosCol !== -1) {
+          const users = [];
+          for (let r = headerRow + 1; r < paramAoA.length; r++) {
+            const val = String(paramAoA[r][usuariosCol] || "").trim();
+            if (val) users.push(val);
+          }
+          USUARIOS_CALM = [...new Set(users)];
+        }
+      }
+
+      // Mapeia links do Excel (hyperlinks)
+      const linkMap = {};
+      Object.keys(sheet).forEach(addr => {
+        if (addr[0] === "!") return;
+        const cell = sheet[addr];
+        if (cell && cell.l && cell.l.Target) {
+          linkMap[addr] = cell.l.Target;
+        }
+      });
+
+      const linkArr = sheet["!links"] || [];
+      linkArr.forEach(l => {
+        if (l.ref && l.Target && typeof l.ref === "string") {
+          linkMap[l.ref] = l.Target;
+        }
+      });
+
+      const rowsAoA = XLSX.utils.sheet_to_json(sheet, {
+        header: 1,
+        defval: "",
+        raw: true,
+        rawNumbers: true
+      });
+
+      if (!rowsAoA || rowsAoA.length < 2) {
+        throw new Error("A aba Principal está vazia.");
+      }
+
+      HEADERS = rowsAoA[0].map(h => String(h || ""));
+      const dataRows = rowsAoA.slice(1);
+
+      // Monta DETAIL_HEADERS com base nos nomes reais da planilha
+      const headerByNorm = new Map(
+        HEADERS.map(h => [normalizeHeader(h), h])
+      );
+
+      DETAIL_HEADERS = DETAIL_HEADERS_BASE
+        .map(h => headerByNorm.get(normalizeHeader(h)))
+        .filter(Boolean);
+
+      ALL_ROWS = dataRows.map((rowArr, rIdx) => {
+        const obj = {};
+        const linksByHeader = {};
+
+        HEADERS.forEach((h, cIdx) => {
+          obj[h] = rowArr[cIdx];
+          const addr = XLSX.utils.encode_cell({ r: rIdx + 1, c: cIdx });
+          if (linkMap[addr]) {
+            linksByHeader[h] = linkMap[addr];
+          }
+        });
+
+        // Monta links de CALM quando não há hyperlink nativo
+        if (CALM_BASE_URL) {
+          HEADERS.forEach(h => {
+            if ((isEfIdHeader(h) || isDevIdHeader(h) || isDevCalmHeader(h)) && obj[h]) {
+              if (!linksByHeader[h]) {
+                linksByHeader[h] = CALM_BASE_URL + String(obj[h]).trim();
+              }
+            }
+          });
+        }
+
+        obj._links = linksByHeader;
+
+        // Datas (incluindo DEV - Fábrica)
+        obj._efPlanejadaDate = parseDateAny(obj[COLUMN_MAP.efPlanejada]);
+        obj._efEntregueDate = parseDateAny(obj[COLUMN_MAP.efEntregue]);
+        obj._devPlanejadoDate = parseDateAny(obj[COLUMN_MAP.devPlanejado]);
+        obj._devEntregueDate = parseDateAny(obj[COLUMN_MAP.devEntregue]);
+        obj._devFabricaDate = parseDateAny(obj["DEV - Fábrica"]);
+
+        // Números
+        obj._esforcoCalmNum = parseNumber(obj[COLUMN_MAP.esforcoCalm]);
+        obj._horasPlanejadasNum = parseNumber(obj[COLUMN_MAP.horasPlanejadas]);
+
+        return obj;
+      });
+      // Filtra globalmente linhas com STATUS = "Não relevante"
+      ALL_ROWS = ALL_ROWS.filter(r => {
+        const st = (r[COLUMN_MAP.statusGeral] || "").trim().toLowerCase();
+        return st !== "não relevante" && st !== "nao relevante";
+      });
+
+
+
+      // Aba CALM: lê dados de defeitos
+      const calmSheet = workbook.Sheets["CALM"];
+      CALM_ROWS = [];
+      if (calmSheet) {
+        const calmAoA = XLSX.utils.sheet_to_json(calmSheet, { header: 1, defval: "" });
+        if (calmAoA.length > 1) {
+          const calmHeaders = calmAoA[0].map(h => String(h || "").trim());
+          const idxTipo   = calmHeaders.findIndex(h => h === "Tipo");
+          const idxStatus = calmHeaders.findIndex(h => h === "Status");
+          // Responsável.1 tem o nome do dev; fallback para Responsável
+          const idxResp = calmHeaders.findIndex(h => h === "Responsável.1") !== -1
+            ? calmHeaders.findIndex(h => h === "Responsável.1")
+            : calmHeaders.findIndex(h => h === "Responsável");
+
+          calmAoA.slice(1).forEach(row => {
+            const tipo = String(row[idxTipo] || "").trim();
+            if (tipo !== "Defeito") return;
+            // Monta objeto com todas as colunas
+            const obj = {};
+            calmHeaders.forEach((h, i) => { obj[h] = row[i]; });
+            obj._responsavel = String(row[idxResp] || "").trim();
+            obj._status      = String(row[idxStatus] || "").trim();
+
+            // Converte colunas de data para string formatada BR
+            ["Início", "Conclusão planejada", "Data de conclusão real", "Criado em", "Modificado em"].forEach(col => {
+              if (obj[col] !== undefined && obj[col] !== "") {
+                const d = parseDateAny(obj[col]);
+                obj[col] = d ? formatDateBR(d) : (obj[col] ?? "");
+              }
+            });
+
+            CALM_ROWS.push(obj);
+          });
+        }
+      }
+
+      fileNameLabel.textContent = "Base: " + labelText;
+      buildFrenteFilter();
+      CURRENT_FRENTE = "";
+      messagesEl.textContent = "";
+      messagesEl.className = "";
+      buildAllSections();
+    }
+    async function handleFile(file) {
+      if (!file) return;
+      try {
+        messagesEl.textContent = "Carregando…";
+        messagesEl.className = "loading";
+
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: "array" });
+
+        await processWorkbook(workbook, file.name);
+        messagesEl.textContent = "Planilha carregada com sucesso.";
+        messagesEl.className = "loading";
+      } catch (e) {
+        messagesEl.textContent = "Erro ao ler o arquivo local: " + e.message;
+        messagesEl.className = "error";
+        console.error(e);
+      }
+    }
+
+    async function handleXlsxFromUrl(url) {
+      try {
+        messagesEl.textContent = "Carregando planilha do diretório…";
+        messagesEl.className = "loading";
+
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} – Não foi possível baixar o arquivo.`);
+        }
+        const arrayBuf = await res.arrayBuffer();
+        const workbook = XLSX.read(arrayBuf);
+
+        await processWorkbook(workbook, url);
+        messagesEl.textContent = "Planilha carregada do diretório com sucesso.";
+        messagesEl.className = "loading";
+      } catch (e) {
+        messagesEl.textContent =
+          "Erro carregando do diretório. Utilize 'Carregar planilha' para escolher o arquivo local. Detalhe: " +
+          e.message;
+        messagesEl.className = "error";
+        console.error(e);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      messagesEl = document.getElementById("messages");
+      fileNameLabel = document.getElementById("fileNameLabel");
+      frenteFilter = document.getElementById("frenteFilter");
+      fileInput = document.getElementById("fileInput");
+      loadFileBtn = document.getElementById("loadFileBtn");
+
+      document.getElementById("todayLabel").textContent =
+        new Date().toLocaleDateString("pt-BR");
+      document.getElementById("todayLabelEf").textContent =
+        new Date().toLocaleDateString("pt-BR");
+      document.getElementById("todayLabelDev").textContent =
+        new Date().toLocaleDateString("pt-BR");
+      document.getElementById("todayLabelDevPend").textContent = new Date().toLocaleDateString("pt-BR");
+
+      loadFileBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        const f = fileInput.files[0];
+        if (f) handleFile(f);
+      });
+
+      frenteFilter.addEventListener("change", () => {
+        CURRENT_FRENTE = frenteFilter.value.trim();
+        buildAllSections();
+      });
+
+      // Tenta carregar a planilha padrão
+      handleXlsxFromUrl(DEFAULT_XLSX_URL);
+    });
+  </script>
+</body>
+</html>
+<!-- Fim do documento gerado automaticamente pelo ChatGPT -->
+</body>
+</html>
